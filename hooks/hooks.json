@@ -1,5 +1,4 @@
 {
-  "_comment": "Hook definition. session-start outputs harness-specific JSON to support Claude Code and Antigravity when invoked by each harness's own hook system.",
   "hooks": {
     "SessionStart": [
       {
