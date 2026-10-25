@@ -1,4 +1,12 @@
 
+## [2.9.1] - 2026-10-25
+
+### Bug Fixes
+
+- Correct task phases, Git provenance and ADR numbering
+- Initialize brownfield design cycle
+
+
 ## [2.9.0] - 2026-10-17
 
 ### Features
