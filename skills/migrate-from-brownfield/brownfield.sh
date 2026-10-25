@@ -111,6 +111,7 @@ cmd_write_spec() {
     printf 'created: %s\n' "$today"
     printf 'updated: %s\n' "$today"
     printf 'status: done\n'
+    printf 'design_cycle: 0\n'
     printf 'origin: reverse-engineered\n'
     printf 'source_sha: %s\n' "$sha"
     printf 'parked_from: null\n'
