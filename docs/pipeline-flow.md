@@ -133,6 +133,8 @@ Design approval uses `maxi-design-review-v1` with exact spec/plan hashes and the
 - `/maxi:board` is read-only — it never changes status.
 - **Ingress skills** (`migrate-from-speckit`, `migrate-from-brownfield`) document already-implemented code, so they create specs at a terminal/advanced status on creation rather than walking the forward pipeline. They mark provenance (`origin:` / inferred status) and never alter forward-spec gating — sanctioned by the constitution's migration-ingress clause and [ADR-0011](maxi/adr/0011-migration-ingress-terminal-status.md). No new FSM status is introduced.
 
+Brownfield ingress checks committed source before discovery and publication; `source_sha` must resolve to the current commit. Only its named Maxi artifacts may have local changes.
+
 ## FSM Status Set
 
 The 10-state FSM remains unchanged. Plan content sections and review boundaries do not add states or transitions.

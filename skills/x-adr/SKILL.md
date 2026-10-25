@@ -234,7 +234,7 @@ When this skill emits prose that references another maxi artifact (an ADR, spec,
 | Writing the file before showing the draft | Always show draft first, wait for yes |
 | Deciding "this isn't really a contradiction" silently | Surface any resemblance, let user decide |
 | Using a manually constructed frontmatter | Use `adr-template.md` as base |
-| Picking a number without counting existing files | Count `docs/maxi/adr/*.md` (excluding README), add 1 |
+| Picking a number from the file count | Find the highest numeric prefix among `docs/maxi/adr/NNNN-*.md`, add 1, and zero-pad to 4 digits; use 0001 when none exist |
 | Forgetting to regenerate README.md | Always regenerate after every write |
 | Editing an ineligible ADR body | Decline; offer to supersede instead |
 | Leaving a superseded ADR in an active spec index | On supersession, replace its slug with the accepted successor in that spec's `related_adrs`; append only for an independent ADR or an absent old slug |

@@ -24,6 +24,8 @@ For a Maxi operation, load [skill-resolution.md](skill-resolution.md) and bind d
 
 ## The Pipeline
 
+Brownfield ingress checks committed source before discovery and publication; `source_sha` must resolve to the current commit. Only its named Maxi artifacts may have local changes.
+
 ```
 /maxi:constitution  → establish project principles
 /maxi:specify       → author + one builder check + clarify (clarified); design validation adds plan + bounded review

@@ -32,6 +32,7 @@ Extract or explicitly correct a structured `tasks.md` from an existing `plan.md`
    - Phase 3+: One phase per user story
    - Final phase: Polish & Cross-Cutting Concerns
    - A **Checkpoint** line after each phase
+   - If a phase has no matching tasks in `plan.md`, keep its heading and write `No tasks in the source plan.` with a checkpoint. It adds no task or dependency and does not block subsequent phases. Replace all template examples with source-plan tasks only.
 6. **Write `tasks.md`** — output to `docs/maxi/specs/NNNN-slug/tasks.md` following the template schema. Include Dependencies & Execution Order section.
 7. **Transition status** — update spec.md frontmatter `status: planned → tasked`; also set `updated: [today's ISO date]` on spec.md and on tasks.md. When creating tasks.md, set its frontmatter: `spec_slug` from spec, `created` and `updated` to today's ISO date.
 8. **Report** — *"Tasks written to `docs/maxi/specs/NNNN-slug/tasks.md` (status: `tasked`). Next: `/maxi:analyze`."*
@@ -131,5 +132,5 @@ When this skill emits prose that references another maxi artifact (an ADR, spec,
 | "plan.md already has checkbox tasks, I'll just copy them" | plan.md tasks are unstructured. You MUST add [P] markers, [USN] labels, phase grouping, and Checkpoints. Copy is never acceptable. |
 | "I'll add a few extra tasks to be thorough" | Pure extraction only. Every task traces to plan.md. No invented tasks. |
 | "This feature only has one user story, phases are overkill" | Phase structure is required regardless of story count: Setup → Foundational → US1 phase → Polish. |
-| "I don't see a foundational phase in plan.md" | Every tasks.md has a Phase 2: Foundational, even if minimal (e.g., one task: "Configure project dependencies"). |
+| "I don't see a foundational phase in plan.md" | Keep the Phase 2: Foundational heading with `No tasks in the source plan.` and a checkpoint. The empty phase is nonblocking; never invent a task to fill it. |
 | "Tasks marked [P] in plan.md might have hidden dependencies" | Re-evaluate based on file-level analysis. If plan.md marks something parallel but they share a file, remove the [P] marker. |
