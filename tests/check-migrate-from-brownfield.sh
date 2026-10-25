@@ -95,6 +95,7 @@ sha=$(git -C "$TMP4" rev-parse HEAD)
 new="$TMP4/docs/maxi/specs/0003-billing/spec.md"   # fixture has 0001+0002 -> next is 0003
 assert_file_exists "$new" "write-spec: spec written at next NNNN (0003)"
 assert_grep "$new" "^status: done$"               "write-spec: status done"
+assert_grep "$new" "^design_cycle: 0$"            "write-spec: initial design cycle"
 assert_grep "$new" "^origin: reverse-engineered$" "write-spec: origin marker"
 assert_grep "$new" "^source_sha: $sha$"       "write-spec: source sha recorded"
 assert_grep "$new" "^slug: 0003-billing$"         "write-spec: slug set"
