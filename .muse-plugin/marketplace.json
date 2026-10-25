@@ -8,7 +8,7 @@
     {
       "name": "maxi",
       "description": "Spec-driven development pipeline for Muse",
-      "version": "2.9.0",
+      "version": "2.9.1",
       "source": "./",
       "author": {
         "name": "maxi-superpowers contributors"
