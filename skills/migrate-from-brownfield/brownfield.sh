@@ -15,6 +15,38 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 # Recognized source-code file extensions (guard + future helpers).
 CODE_EXT_RE='\.(js|ts|jsx|tsx|py|rb|go|rs|java|kt|c|h|cc|cpp|cs|php|swift|scala|sh)$'
 
+# Require committed source while allowing the artifacts created during adoption.
+_source_commit() {
+  local expected="${1:-}" head commit untracked
+  head=$(git rev-parse --verify 'HEAD^{commit}' 2>/dev/null) \
+    || die "provenance: a Git repository with a current commit is required"
+  [[ -z "$(git rev-parse --show-prefix)" ]] \
+    || die "provenance: run from the Git project root"
+  if [[ -n "$expected" ]]; then
+    [[ "$expected" =~ ^[0-9a-fA-F]+$ ]] \
+      || die "provenance: --sha must identify a Git commit"
+    commit=$(git rev-parse --verify "${expected}^{commit}" 2>/dev/null) \
+      || die "provenance: --sha does not resolve to a commit"
+    [[ "$commit" == "$head" ]] \
+      || die "provenance: HEAD changed since discovery; restart migration from the current commit"
+  fi
+  local paths=(
+    .
+    ':(top,exclude)docs/maxi/constitution.md'
+    ':(top,exclude)docs/maxi/adr/README.md'
+    ':(top,glob,exclude)docs/maxi/adr/[0-9][0-9][0-9][0-9]-*.md'
+    ':(top,glob,exclude)docs/maxi/specs/[0-9][0-9][0-9][0-9]-*/spec.md'
+  )
+  git diff --quiet --no-ext-diff --ignore-submodules=none -- "${paths[@]}" \
+    && git diff --cached --quiet --no-ext-diff --ignore-submodules=none -- "${paths[@]}" \
+    || die "provenance: uncommitted source changes; commit the source before migration"
+  untracked=$(git ls-files --others --exclude-standard -- "${paths[@]}") \
+    || die "provenance: cannot inspect untracked source"
+  [[ -z "$untracked" ]] \
+    || die "provenance: untracked source files; commit or remove them before migration"
+  printf '%s\n' "$head"
+}
+
 # ---------------------------------------------------------------------------
 # guard — prerequisites
 # ---------------------------------------------------------------------------
@@ -37,6 +69,7 @@ cmd_guard() {
     echo "No recognized source code found. Nothing to reverse-engineer." >&2
     exit 3
   fi
+  _source_commit >/dev/null
   echo "guard: ok"
 }
 
@@ -56,6 +89,7 @@ cmd_write_spec() {
   [[ -n "$slug" && -n "$body" && -n "$sha" ]] || die "write-spec: --slug, --body, --sha required"
   [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "write-spec: --slug must be kebab-case (lowercase alphanumerics, single hyphens), got: '$slug'"
   [[ -f "$body" ]] || die "write-spec: body file not found: $body"
+  sha=$(_source_commit "$sha")
 
   # NNNN = max existing + 1 (max-based: survives gaps), zero-padded to 4.
   local max=0 n

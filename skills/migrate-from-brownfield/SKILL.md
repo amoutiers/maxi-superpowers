@@ -47,6 +47,7 @@ Run `bash skills/migrate-from-brownfield/brownfield.sh guard` from the project r
 
 - **Exit 2 — no constitution:** stop. *"No constitution found. Run `/maxi:constitution` first."* (and suggest `/maxi:migrate-adr` separately for ADRs).
 - **Exit 3 — no recognized code:** stop cleanly. *"No source code found. Nothing to reverse-engineer."*
+- **Exit 1, provenance:** stop before discovery. A Git commit and committed source are required.
 - **Exit 0:** continue.
 
 ---
@@ -56,7 +57,7 @@ Run `bash skills/migrate-from-brownfield/brownfield.sh guard` from the project r
 ```dot
 digraph migrate_brownfield {
     "guard (brownfield.sh)" [shape=diamond];
-    "STOP: constitution / code missing" [shape=box];
+    "STOP: prerequisites / provenance failed" [shape=box];
     "Resolve source SHA (git rev-parse HEAD)" [shape=box];
     "Build exclusion set from docs/maxi/specs/*/spec.md" [shape=box];
     "Dispatch multi-modal discovery (parallel)" [shape=box];
@@ -71,7 +72,7 @@ digraph migrate_brownfield {
     "Skip — no file" [shape=box];
     "Report summary + next steps" [shape=box];
 
-    "guard (brownfield.sh)" -> "STOP: constitution / code missing" [label="exit 2/3"];
+    "guard (brownfield.sh)" -> "STOP: prerequisites / provenance failed" [label="exit 1/2/3"];
     "guard (brownfield.sh)" -> "Resolve source SHA (git rev-parse HEAD)" [label="exit 0"];
     "Resolve source SHA (git rev-parse HEAD)" -> "Build exclusion set from docs/maxi/specs/*/spec.md";
     "Build exclusion set from docs/maxi/specs/*/spec.md" -> "Dispatch multi-modal discovery (parallel)";
@@ -91,8 +92,23 @@ digraph migrate_brownfield {
 
 ### Step 1 — Guard + SHA
 
-Run `brownfield.sh guard`. On exit 0, resolve `SHA=$(git rev-parse HEAD)` — every
-written spec records the exact code state it was reverse-engineered from.
+Run `brownfield.sh guard` before discovery. On exit 0, resolve
+`SHA=$(git rev-parse HEAD)` and keep that commit fixed throughout this run.
+
+The guard rejects staged, unstaged and non-ignored untracked changes outside
+these adoption artifacts only:
+
+- `docs/maxi/constitution.md`
+- `docs/maxi/adr/README.md`
+- `docs/maxi/adr/NNNN-*.md` (direct Markdown files)
+- `docs/maxi/specs/NNNN-*/spec.md` (one level below `specs/`)
+
+`NNNN` is exactly four digits. Other files under `docs/maxi/` receive no
+exemption. Pass the captured SHA to discovery, drafting and verification agents;
+source evidence must come from Git-tracked files, not ignored local/build files.
+Keep source and HEAD unchanged during those reads. If either changes, discard
+the affected drafts and restart discovery and verification from a fresh guard
+and SHA. Updating only an old draft's `--sha` is not re-verification.
 
 ### Step 2 — Exclusion set (idempotency)
 
@@ -159,7 +175,8 @@ else does.
 On `accept`/`edit`, first **check for a slug collision** — `write-spec` auto-numbers
 `NNNN` but does **not** detect a duplicate slug *suffix*, so grep `docs/maxi/specs/`
 for an existing `*-<slug>` directory. If one exists, ask the user for a disambiguating
-suffix and use that. Then write the vetted markdown to a temp file and run:
+suffix and use that. Then write the vetted markdown to a temp file **outside the
+Git project** (for example, `mktemp /tmp/maxi-brownfield-body.XXXXXX`) and run:
 
 ```bash
 bash skills/migrate-from-brownfield/brownfield.sh write-spec --slug <slug> --body <file> --sha "$SHA"
@@ -168,7 +185,11 @@ bash skills/migrate-from-brownfield/brownfield.sh write-spec --slug <slug> --bod
 `write-spec` computes `NNNN` from the current max **at write time**, emits the
 frontmatter (`status: done`, `origin: reverse-engineered`, `source_sha`) and the
 `## Migration Notes` section. **Never hand-write that frontmatter.** Writes are
-serial, so numbering stays race-free.
+serial, so numbering stays race-free. Before creating any spec directory,
+`write-spec` repeats the source guard, verifies that `--sha` resolves to a real
+commit and still matches HEAD, and records its full commit ID. On rejection it
+writes no spec. Restart from Step 1 after source or HEAD changes; clean up the
+external body file after use.
 
 ### Step 7 — Report
 
@@ -184,6 +205,8 @@ for the ADR log.
 |-----------|-----------|
 | No `docs/maxi/constitution.md` | `guard` exits 2 → stop, point to `/maxi:constitution` |
 | No recognized code | `guard` exits 3 → stop cleanly |
+| No Git commit or uncommitted source outside the listed artifacts | `guard` / `write-spec` exit 1 with a provenance error; stop without publishing |
+| `--sha` is not a commit or no longer equals HEAD | `write-spec` exits 1 before creating a spec directory; restart discovery and verification |
 | Structureless repo (no clean boundaries) | Propose a single whole-project floor candidate |
 | Slug suffix already used by another spec dir | Coordinator greps `docs/maxi/specs/*-<slug>` **before** writing and asks for a disambiguating suffix (like `/maxi:specify`); `write-spec` only auto-numbers `NNNN` |
 | All discovered boundaries already documented | Report nothing-new, exit cleanly |

@@ -43,6 +43,9 @@ updated: YYYY-MM-DD
   - Delivered as an MVP increment
 
   DO NOT keep these sample tasks in the generated tasks.md file.
+  If a phase has no matching tasks in plan.md, keep its heading, write
+  "No tasks in the source plan." and a checkpoint, and omit its sample tasks,
+  blocking warning and dependencies. An empty phase is nonblocking.
 -->
 
 ## Phase 1: Setup (Shared Infrastructure)

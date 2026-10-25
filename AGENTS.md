@@ -45,6 +45,8 @@ Per-project artifacts live at the user's project root:
 
 Reverse-engineered specs produced by `migrate-from-brownfield` carry two extra optional frontmatter fields — `origin: reverse-engineered` and `source_sha:` (the commit they were derived from) — and land at `status: done` per the constitution's migration-ingress clause (ADR-0011).
 
+Brownfield ingress checks committed source before discovery and publication; `source_sha` must resolve to the current commit. Only its named Maxi artifacts may have local changes.
+
 Every new ADR records its creating spec through a direct `spec` link containing the full spec slug, or `spec: null` when it is standalone. Existing ADRs are not migrated. `spec.md` frontmatter retains `related_adrs: [...]` as the spec-side index used by review and analysis; obsolete plural ADR fields (`related_specs`, `related_principles`, and `related_requirements`) remain forbidden (ADR-0024).
 
 A detected change to an accepted ADR whose `spec` matches the current active spec and has a matching `design_cycle` triggers an agent-proposed active-spec amendment through internal `x-adr`, including after a rollback from `done`. A `done` rollback increments `design_cycle`, making historical ADRs from prior conceptions ineligible. The full amended ADR and exact diff require explicit approval before writing. Missing or null links, different cycles, and `done`, `parked`, or `cancelled` specs use closed-spec supersession instead. A supersession replaces the old slug with its accepted successor in the active spec's `related_adrs`, so review and analysis never receive a superseded ADR as an applicable input.
@@ -126,7 +128,7 @@ Run `bash tests/run-all.sh` after changes.
 - `check-sync-script.sh` — `sync-superpowers.sh` copies vendor skills and leaves maxi-native skills untouched
 - `check-bump-script.sh` — `_update-vendored-md.sh` correctly updates version and date lines
 - `check-migrate-from-speckit.sh` — `migrate-from-speckit` detects `.specify/` and migrates non-destructively
-- `check-migrate-from-brownfield.sh` — `migrate-from-brownfield`'s `brownfield.sh` (guard / write-spec / exclude) behaves correctly
+- `check-migrate-from-brownfield.sh`: real Git fixtures verify `brownfield.sh` (guard / write-spec / exclude), committed-source provenance and rejection before publication
 - `check-opencode-plugin.sh` — `.opencode/plugins/maxi.js` exports required hooks, has bootstrap caching and conditional injection
 - `check-bootstrap-parity.sh` — the `<EXTREMELY_IMPORTANT>` bootstrap preamble is identical across `hooks/session-start`, `.opencode/plugins/maxi.js`, and `.pi/extensions/maxi.ts`
 - `check-pi-extension.sh` — `.pi/extensions/maxi.ts` and `package.json` `pi` section are valid (Pi harness packaging)
