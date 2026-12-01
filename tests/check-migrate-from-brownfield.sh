@@ -262,4 +262,7 @@ rm -rf "$TMP_SP"
 if [[ "$v" == "exclude" ]]; then echo "OK  [exclude: preserves internal spaces (idempotent on spaced paths)]"; \
   else echo "FAIL [exclude: spaced-path candidate expected 'exclude', got '$v']" >&2; failures=$((failures+1)); fi
 
+assert_not_grep "$ROOT/skills/migrate-from-brownfield/SKILL.md" 'bash skills/migrate-from-brownfield/brownfield\.sh' "SKILL.md does not use client-relative helper path"
+assert_grep "$ROOT/skills/migrate-from-brownfield/SKILL.md" 'brownfield_script=.*cd -P' "SKILL.md resolves brownfield.sh from loaded skill directory"
+
 summary_and_exit "migrate-from-brownfield checks"

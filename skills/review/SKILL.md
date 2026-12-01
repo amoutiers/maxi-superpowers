@@ -12,6 +12,11 @@ The independent reviewer uses the dedicated `design-reviewer.md` brief in this
 directory. That brief reviews artifacts as a design; completed-code review
 remains owned by upstream Superpowers at the implementation boundary.
 
+## Prereqs
+
+- `docs/maxi/constitution.md` must exist — hard stop if missing: *"No constitution found. Run `/maxi:constitution` first."*
+- Target spec must have current `spec.md` and `plan.md`, and must not be `parked` (run `/maxi:resume` first) or `cancelled` (terminal).
+
 ## Invocation Boundary
 
 Direct `/maxi:review` and standalone initial-plan review run in `report-only` mode for one pass and never correct artifacts. Specify/revise coordinators use `coordinated` mode with the same report-only owner for at most two passes under `design-operation.md`. The coordinator owns corrections; review returns its result after its own write.

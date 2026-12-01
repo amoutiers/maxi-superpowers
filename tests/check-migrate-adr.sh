@@ -165,5 +165,6 @@ for file in "$MIGRATE" "$IMPORT" "$DISCOVER"; do
   assert_grep "$file" 'spec: null' "$label creates unlinked migration ADRs"
 done
 assert_grep "$MIGRATE" 'Existing ADRs.*not.*rewritten' "migration leaves existing ADRs unchanged"
+assert_not_grep "$MIGRATE" 'Use `/maxi:x-adr` to record decisions manually' "migrate-adr does not instruct manual /maxi:x-adr invocation"
 
 summary_and_exit "migrate-adr invariant checks"

@@ -112,7 +112,7 @@ When this skill emits prose that references another maxi artifact (an ADR, spec,
 - Writing plan.md without invoking `/maxi:writing-plans` → delegate first
 - No constitution check run before planning → always do the pre-flight
 - Plan written to wrong directory → only `docs/maxi/specs/NNNN-slug/`
-- Planning a `drafting` spec → stop, spec must be `specified` or `clarified`
+- Planning a `drafting` or `specified` spec → stop, spec must be `clarified`
 - Setting `status: planned` before plan.md is verified on disk → atomic transition only
 - Skipping the ADR scan after writing plan.md → scan is part of the process, not optional
 - Writing ADR files directly without invoking `/maxi:x-adr` → delegate to `/maxi:x-adr`, which handles consent, numbering, and index updates

@@ -12,6 +12,8 @@ Non-destructive 7-pass cross-artifact quality audit and the named readiness revi
 - `docs/maxi/constitution.md` must exist — **hard stop** if missing: *"Constitution required. Run `/maxi:constitution` first. Without it, passes D (Constitution Alignment) and F (Inconsistency) cannot run meaningfully."*
 - Status must be `tasked`, `analyzed`, `implementing`, or `done`.
   - If earlier than `tasked`: stop — *"Cannot run /maxi:analyze — spec must reach `tasked` status. Run `/maxi:tasks` first."*
+  - If `parked`: stop — *"Spec is `parked`. Run `/maxi:resume` first."*
+  - If `cancelled`: stop — *"Spec is `cancelled` (terminal) and cannot be analyzed."*
 - Rerunning on `analyzed`/`implementing`/`done` is allowed — status does NOT change again.
 
 ## Execution Steps

@@ -43,7 +43,15 @@ before writing any file. No exceptions.**
 
 ## Prerequisites
 
-Run `bash skills/migrate-from-brownfield/brownfield.sh guard` from the project root first:
+Resolve `brownfield_script` from the exact loaded `migrate-from-brownfield/SKILL.md` path (canonicalize its directory with `cd -P` and require adjacent `brownfield.sh` to be a readable regular, non-symlink file; never rely on a client-relative `skills/...` path):
+
+```bash
+brownfield_script="$(cd -P "$(dirname "$loaded_skill")" && pwd)/brownfield.sh"
+test -f "$brownfield_script" && test ! -L "$brownfield_script"
+bash "$brownfield_script" guard
+```
+
+Run that guard from the project root first:
 
 - **Exit 2 — no constitution:** stop. *"No constitution found. Run `/maxi:constitution` first."* (and suggest `/maxi:migrate-adr` separately for ADRs).
 - **Exit 3 — no recognized code:** stop cleanly. *"No source code found. Nothing to reverse-engineer."*
@@ -116,7 +124,7 @@ Read existing `docs/maxi/specs/*/spec.md` to build the exclusion set so re-runs 
 resumable. For each candidate, decide with:
 
 ```bash
-bash skills/migrate-from-brownfield/brownfield.sh exclude --name <name> --paths <p1,p2,...>
+bash "$brownfield_script" exclude --name <name> --paths <p1,p2,...>
 ```
 
 - `exclude` → already documented; drop it.
@@ -179,7 +187,7 @@ suffix and use that. Then write the vetted markdown to a temp file **outside the
 Git project** (for example, `mktemp /tmp/maxi-brownfield-body.XXXXXX`) and run:
 
 ```bash
-bash skills/migrate-from-brownfield/brownfield.sh write-spec --slug <slug> --body <file> --sha "$SHA"
+bash "$brownfield_script" write-spec --slug <slug> --body <file> --sha "$SHA"
 ```
 
 `write-spec` computes `NNNN` from the current max **at write time**, emits the

@@ -621,4 +621,7 @@ else
   failures=$((failures + 1))
 fi
 
+assert_not_grep "$ROOT/skills/migrate-from-speckit/SKILL.md" 'bash skills/migrate-from-speckit/migrate\.sh' "SKILL.md does not use client-relative helper path"
+assert_grep "$ROOT/skills/migrate-from-speckit/SKILL.md" 'migrate_script=.*cd -P' "SKILL.md resolves migrate.sh from loaded skill directory"
+
 summary_and_exit "migrate-from-speckit checks"
