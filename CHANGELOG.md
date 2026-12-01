@@ -1,4 +1,19 @@
 
+## [2.9.2] - 2026-12-01
+
+### Bug Fixes
+
+- Resolve migration helper paths and align FSM prerequisites
+
+### Refactoring
+
+- Keep turn-0 SKILL.md lean and move full contracts to reference.md
+
+### Internal
+
+- Harmonize user-invocable frontmatter and template references
+
+
 ## [2.9.1] - 2026-10-25
 
 ### Bug Fixes
