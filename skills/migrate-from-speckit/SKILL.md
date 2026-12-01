@@ -1,7 +1,6 @@
 ---
 name: migrate-from-speckit
 description: Use when the user invokes /maxi:migrate-from-speckit or asks to migrate a github-spec-kit project to maxi conventions — detects .specify/ directory, previews the migration plan, confirms with user, then runs migrate.sh
-user-invocable: true
 ---
 
 # migrate-from-speckit

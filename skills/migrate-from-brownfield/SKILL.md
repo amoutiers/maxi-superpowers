@@ -1,7 +1,6 @@
 ---
 name: migrate-from-brownfield
 description: Use when the user invokes /maxi:migrate-from-brownfield or asks to reverse-engineer an existing brownfield codebase into spec.md baselines so a project with code but no specs can adopt spec-driven development — discovers feature boundaries, drafts as-built specs verified against code, writes them at status done with origin provenance
-user-invocable: true
 ---
 
 # migrate-from-brownfield

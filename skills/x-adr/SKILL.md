@@ -1,6 +1,7 @@
 ---
 name: x-adr
 description: Use when an internal Maxi workflow detects an architectural decision that is costly to reverse, constrains future choices, was contested, or changes an existing decision in the current Maxi project
+user-invocable: false
 ---
 
 # maxi: Recording Architecture Decision Records (ADRs)
