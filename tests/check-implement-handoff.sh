@@ -101,7 +101,7 @@ fi
 for doc in \
   "$ROOT/docs/pipeline-flow.md" \
   "$ROOT/docs/delegation-map.md" \
-  "$ROOT/skills/using-maxi/SKILL.md" \
+  "$ROOT/skills/using-maxi/reference.md" \
   "$ROOT/AGENTS.md" \
   "$ROOT/docs/architecture.md"; do
   require_literal "$doc" 'Current execution uses complete-body `maxi-v2` projections; immutable `maxi-v1` files remain verifiable historical predecessors.' "$(basename "$doc") omits versioned full-body projection"
