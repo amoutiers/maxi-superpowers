@@ -365,10 +365,13 @@ fi
 
 readiness_sentence='A passing readiness review is valid only when `analysis.md` carries `maxi-readiness-v2` and its recorded structural spec/tasks hashes, exact plan hash, and `review_inputs_sha256` match the current artifacts and decision inputs; `/maxi:implement` verifies this with an explicit project root before every new or resumed dispatch and otherwise stops for `/maxi:analyze`.'
 
+assert_grep "$ROOT/skills/using-maxi/SKILL.md" 'design review' "SKILL.md documents the design boundary"
+assert_not_grep "$ROOT/skills/using-maxi/SKILL.md" 'bounded replay\|replay_continuation\|x-review' "SKILL.md has no replay contract"
+
 for document in \
   "$ROOT/docs/pipeline-flow.md" \
   "$ROOT/docs/delegation-map.md" \
-  "$ROOT/skills/using-maxi/SKILL.md" \
+  "$ROOT/skills/using-maxi/reference.md" \
   "$ROOT/AGENTS.md" \
   "$ROOT/docs/architecture.md" \
   "$ROOT/README.md"; do

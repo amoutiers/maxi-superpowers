@@ -27,7 +27,6 @@ done
 SYNC_DOCS=(
   "$ROOT/docs/pipeline-flow.md"
   "$ROOT/docs/delegation-map.md"
-  "$ROOT/skills/using-maxi/SKILL.md"
   "$ROOT/AGENTS.md"
   "$ROOT/docs/architecture.md"
   "$ROOT/README.md"
@@ -36,7 +35,7 @@ SYNC_DOCS=(
 GLOBAL_CONSTRAINT_DOCS=(
   "$ROOT/docs/pipeline-flow.md"
   "$ROOT/docs/delegation-map.md"
-  "$ROOT/skills/using-maxi/SKILL.md"
+  "$ROOT/skills/using-maxi/reference.md"
   "$ROOT/AGENTS.md"
   "$ROOT/docs/architecture.md"
 )
@@ -47,10 +46,34 @@ ADR_POLICY_DOCS=(
   "$ROOT/docs/maxi/constitution.md"
   "$ROOT/docs/pipeline-flow.md"
   "$ROOT/docs/delegation-map.md"
-  "$ROOT/skills/using-maxi/SKILL.md"
+  "$ROOT/skills/using-maxi/reference.md"
   "$ROOT/AGENTS.md"
   "$ROOT/docs/architecture.md"
 )
+
+USING_MAXI_SKILL="$ROOT/skills/using-maxi/SKILL.md"
+USING_MAXI_REF="$ROOT/skills/using-maxi/reference.md"
+
+assert_grep "$USING_MAXI_SKILL" "$maxi_count.*13 user-facing.*2 internal.*1 session.*3 migration skills" "SKILL.md has the native-skill breakdown"
+assert_grep "$USING_MAXI_SKILL" '10-state FSM remains unchanged' "SKILL.md keeps the FSM"
+assert_grep "$USING_MAXI_SKILL" 'design review' "SKILL.md documents the design boundary"
+assert_grep "$USING_MAXI_SKILL" 'readiness review' "SKILL.md documents the readiness boundary"
+assert_grep "$USING_MAXI_SKILL" 'final implementation review' "SKILL.md documents the final boundary"
+assert_grep "$USING_MAXI_SKILL" '\[reference\.md\](reference\.md)' "SKILL.md links on-demand reference.md"
+assert_not_grep "$USING_MAXI_SKILL" 'bounded replay\|replay_contract\|replay_continuation\|x-review\|reviews/spec-review.md\|reviews/plan-review.md' "SKILL.md excludes obsolete review mechanics"
+using_maxi_bytes="$(wc -c < "$USING_MAXI_SKILL" | tr -d ' ')"
+if [ "$using_maxi_bytes" -gt 8192 ]; then
+  echo "FAIL [SKILL.md turn-0 budget]: expected <= 8192 bytes, got $using_maxi_bytes" >&2
+  failures=$((failures + 1))
+else
+  echo "OK  [SKILL.md turn-0 budget]: $using_maxi_bytes bytes (<= 8192)"
+fi
+
+assert_grep "$USING_MAXI_REF" 'Owner-only calls return after their own write' "reference.md separates owner and destination"
+assert_grep "$USING_MAXI_REF" 'at most two passes' "reference.md bounds design review"
+assert_grep "$USING_MAXI_REF" 'Public `/maxi:review` is report-only' "reference.md preserves direct review scope"
+assert_grep "$USING_MAXI_REF" 'Upstream SDD owns task review, fix rounds, and the final implementation review' "reference.md preserves SDD final-review ownership"
+assert_not_grep "$USING_MAXI_REF" 'bounded replay\|replay_contract\|replay_continuation\|x-review\|reviews/spec-review.md\|reviews/plan-review.md' "reference.md excludes obsolete review mechanics"
 
 for doc in "${SYNC_DOCS[@]}"; do
   label="$(basename "$doc")"
@@ -93,7 +116,7 @@ done
 
 assert_grep "$ROOT/README.md" 'direct `spec` link equals the current active spec slug' "README.md routes amendments through the current active spec slug"
 
-for doc in "$ROOT/AGENTS.md" "$ROOT/docs/pipeline-flow.md" "$ROOT/docs/delegation-map.md" "$ROOT/docs/architecture.md" "$ROOT/skills/using-maxi/SKILL.md"; do
+for doc in "$ROOT/AGENTS.md" "$ROOT/docs/pipeline-flow.md" "$ROOT/docs/delegation-map.md" "$ROOT/docs/architecture.md" "$ROOT/skills/using-maxi/reference.md"; do
   assert_grep "$doc" 'maxi-design-review-v1' "$(basename "$doc"): versioned design approval"
   assert_grep "$doc" 'review_inputs_sha256' "$(basename "$doc"): decision-input bound gates"
   assert_grep "$doc" 'Candidate-based stamping' "$(basename "$doc"): atomic candidate publication"
