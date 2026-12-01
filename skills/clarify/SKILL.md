@@ -14,6 +14,8 @@ Resolve open questions in an existing spec without rewriting it. Appends a `## C
   - If multiple specs at `status: specified`: ask user which one to clarify.
   - If none at `status: specified`: stop with *"No spec at status `specified` found. Run `/maxi:specify` to create one, or check that the target spec is in the right phase."*
   - If spec is `drafting`: stop with *"Spec is still `drafting` — run `/maxi:specify` to complete it first."*
+  - If spec is `parked`: stop with *"Spec is `parked`. Run `/maxi:resume` first."*
+  - If spec is `cancelled`: stop with *"Spec is `cancelled` (terminal) and cannot be clarified."*
   - If spec is `clarified` or later: stop with *"Spec is already `clarified`. No further clarification needed; proceed to `/maxi:plan`."*
 
 ## Process

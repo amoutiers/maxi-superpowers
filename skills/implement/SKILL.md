@@ -14,6 +14,8 @@ Execute the implementation plan from `tasks.md`. Delegates to `/maxi:x-develop`.
   - `drafting` / `specified` / `clarified` / `planned` / `tasked`: stop — *"Cannot implement — spec must reach `analyzed` status first. Run `/maxi:analyze`. If the spec has no issues, analysis completes quickly and confirms this."*
   - `analyzed`: proceed without warning
   - `implementing`: resume from last incomplete task in `tasks.md`
+  - `parked`: stop — *"Spec is `parked`. Run `/maxi:resume` first."*
+  - `cancelled`: stop — *"Spec is `cancelled` (terminal) and cannot be implemented."*
   - `done`: stop — *"Implementation complete. All tasks are done."*
 
 ## Runtime binding

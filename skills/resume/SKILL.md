@@ -18,7 +18,7 @@ Restore a parked spec to its previous active status.
 ## Process
 
 1. **Read `parked_from:`** from spec.md frontmatter. This is the status to restore.
-   - If `parked_from:` is missing or `null`: warn — *"The `parked_from:` field is missing on this spec. I can't determine what status to restore. Please tell me which status to restore to (`clarified`, `planned`, `tasked`, `analyzed`, or `implementing`), and I will set it."* Wait for user input before proceeding.
+   - If `parked_from:` is missing or `null`: warn — *"The `parked_from:` field is missing on this spec. I can't determine what status to restore. Please tell me which status to restore to (`drafting`, `specified`, `clarified`, `planned`, `tasked`, `analyzed`, or `implementing`), and I will set it."* Wait for user input before proceeding.
 2. **Confirm**: *"Resume `<slug>`? It will return to `status: <parked_from>`. (yes/no)"*
 3. **On explicit `yes` only**: write `spec.md` —
    - `status: <parked_from>`
@@ -26,6 +26,8 @@ Restore a parked spec to its previous active status.
    - `updated: <today's ISO date>`
    - Append to `## Clarifications`: `**Resumed (YYYY-MM-DD):** returning to \`<parked_from>\``
 4. **Report**: *"`<slug>` resumed at `<parked_from>`. Next: `/maxi:<next-skill>`."*
+   - `drafting` → next is `/maxi:specify`
+   - `specified` → next is `/maxi:clarify`
    - `clarified` → next is `/maxi:plan`
    - `planned` → next is `/maxi:tasks`
    - `tasked` → next is `/maxi:analyze`

@@ -12,7 +12,7 @@ Extract or explicitly correct a structured `tasks.md` from an existing `plan.md`
 - `docs/maxi/constitution.md` must exist — hard stop if missing
 - Normal initial extraction is legal only at status `planned`. Other statuses:
   - `drafting` / `specified` / `clarified`: stop — *"Spec must reach `planned` status first. Run `/maxi:plan`."*
-  - `tasked` or later, without an explicit structural correction request: stop — *"Tasks already extracted. Proceed to `/maxi:analyze` or `/maxi:implement`."*
+  - `tasked` or later, without an explicit structural correction request: stop — *"Tasks already extracted. Proceed to `/maxi:analyze` (or `/maxi:implement` once `analyzed`)."*
 - An explicit structural tasks correction is a separate owner mode. It accepts only `tasked`, `analyzed`, or `implementing`; `parked`, `cancelled`, and `done` remain blocked. Never infer correction mode from an ordinary `/maxi:tasks` invocation.
 
 ## Process
@@ -44,7 +44,7 @@ Use this owner mode only when the user explicitly requests a structural correcti
 1. Read `tasks.md` before any write.
 2. Perform the requested pure extraction correction.
 3. Return the spec status to `tasked`.
-4. Report: *"Correction recorded. No review or successor phase was started. Request `/maxi:review` when you want a new design review."*
+4. Report: *"Correction recorded. No review or successor phase was started. Run `/maxi:analyze` when you want a new readiness review."*
 
 This correction never invokes `specify`, `clarify`, `plan`, or `analyze`, and never edits `plan.md` or `analysis.md`.
 

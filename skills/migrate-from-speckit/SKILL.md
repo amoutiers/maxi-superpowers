@@ -76,10 +76,14 @@ fi
 
 Do not proceed past this point without a clean target.
 
-**Step 3 — Preview**
+**Step 3 — Resolve helper & Preview**
+
+Take the exact loaded `migrate-from-speckit/SKILL.md` path from the skill loader, canonicalize its directory with `cd -P`, and resolve the adjacent `migrate.sh` as `migrate_script` (requiring a readable regular, non-symlink file; never rely on a client-relative `skills/...` path):
 
 ```bash
-bash skills/migrate-from-speckit/migrate.sh --preview
+migrate_script="$(cd -P "$(dirname "$loaded_skill")" && pwd)/migrate.sh"
+test -f "$migrate_script" && test ! -L "$migrate_script"
+bash "$migrate_script" --preview
 ```
 
 The script prints a manifest: constitution path, every spec's source → target, its inferred status (and the reason), and which aux files are present.
@@ -93,7 +97,7 @@ Wait for explicit `y` or `yes`. Any other response → abort.
 **Step 5 — Apply**
 
 ```bash
-bash skills/migrate-from-speckit/migrate.sh --apply
+bash "$migrate_script" --apply
 ```
 
 The script does the work. Report its output to the user verbatim.
