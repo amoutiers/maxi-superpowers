@@ -67,7 +67,7 @@ updated: YYYY-MM-DD
 ### Documentation (this feature)
 
 ```text
-docs/maxi/specs/[###-feature-name]/
+docs/maxi/specs/NNNN-feature-slug/
 ├── plan.md              # This file (/maxi:plan command output)
 ├── research.md          # Phase 0 output (/maxi:plan command)
 ├── data-model.md        # Phase 1 output (/maxi:plan command)

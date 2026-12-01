@@ -8,10 +8,10 @@ updated: YYYY-MM-DD
 
 > **Filled in by `/maxi:tasks`.** See `SKILL.md` in this directory for the workflow.
 
-**Input**: Design documents from `docs/maxi/specs/[###-feature-name]/`
+**Input**: Design documents from `docs/maxi/specs/NNNN-feature-slug/`
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: Test tasks are mandatory by default per `superpowers:test-driven-development`. Write tests first; ensure they FAIL before implementation. A feature may opt out only if its spec explicitly says so AND the project constitution permits it.
+**Tests**: Test tasks are mandatory by default per `maxi:test-driven-development`. Write tests first; ensure they FAIL before implementation. A feature may opt out only if its spec explicitly says so AND the project constitution permits it.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 

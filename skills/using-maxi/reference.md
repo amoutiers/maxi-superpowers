@@ -19,6 +19,8 @@ docs/
         └── NNNN-feature-slug/
             ├── spec.md          # status/updated/slug in YAML frontmatter
             ├── plan.md
+            ├── reviews/
+            │   └── design-review.md # explicit design review of spec.md and plan.md
             ├── tasks.md
             ├── analysis.md      # written by /maxi:analyze (read-only audit)
             ├── research.md

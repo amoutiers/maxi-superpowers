@@ -1,7 +1,6 @@
 ---
 name: migrate-adr
 description: Use when the user invokes /maxi:migrate-adr or wants to bootstrap a project's maxi ADR log — imports existing ADR files (Nygard, MADR, plain Markdown) and/or discovers undocumented architectural decisions from source code, config files, manifests, and git history
-user-invocable: true
 ---
 
 # migrate-adr
