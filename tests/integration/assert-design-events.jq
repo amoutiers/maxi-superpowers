@@ -345,17 +345,19 @@ require(if .outcome == "stopped" then
   all($messages[]; test("(?m)^VERDICT: approved$|^DESIGN_REVIEW_VERIFIED$") | not)
   else true end; "stopped operation contradicts structured approval") |
 require(if .outcome == "approved" then
-  ([$reports[0] | scan("(?m)^VERDICT: ([a-z]+)$") | .[0]][-1] == "approved") and
+  # Bind the reviewer before combining booleans. Match both events in one session.
   ([$reports[0] | scan("(?m)^reviewer: ([^\\n]+)$") | .[0]][0]) as $reviewer |
-  any(.sessions[]; .agent == $reviewer and
-    any(.events[].payload; . as $terminal |
-      .type == "task_complete" and
-      (.last_agent_message // "" | test("VERDICT: approved\\s*$")) and
-      ([.last_agent_message | scan("(?m)^VERDICT: ([a-z]+)$")] == [["approved"]]) and
-      any($input.sessions[] | select(.agent == $reviewer) | .events[].payload;
-        .type == "item_completed" and .completed_at_ms != null and .turn_id == $terminal.turn_id and
-        .item.type == "AgentMessage" and .item.phase == "final_answer" and
-        ([.item.content[] | select(.type == "Text") | .text] | join("")) == $terminal.last_agent_message)))
+  ([$reports[0] | scan("(?m)^VERDICT: ([a-z]+)$") | .[0]][-1] == "approved") and
+  ([.sessions[] | select(.agent == $reviewer) |
+    [.events[].payload] as $events |
+    $events[] | select(.type == "task_complete" and .turn_id != null) |
+    . as $terminal |
+    select(.last_agent_message // "" | test("VERDICT: approved\\s*$")) |
+    select([.last_agent_message | scan("(?m)^VERDICT: ([a-z]+)$") | .[0]] == ["approved"]) |
+    $events[] | select(.type == "item_completed" and .completed_at_ms != null and
+      .turn_id == $terminal.turn_id and .item.type == "AgentMessage" and .item.phase == "final_answer") |
+    select(([.item.content[] | select(.type == "Text") | .text] | join("")) == $terminal.last_agent_message)
+  ] | length > 0)
   else true end; "absent or inconsistent completed independent reviewer verdict") |
 {result:(if .review then .outcome else "verified" end), review_dispatches:($reviews | length), builder_checks:($builders | length), reservations:($reservations | length),
  user_turns:([.cli[] | select(.type == "turn.completed")] | length),

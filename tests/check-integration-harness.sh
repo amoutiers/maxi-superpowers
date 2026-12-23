@@ -553,6 +553,8 @@ PYTHON_RAW_DIRECT
 del(.outcome)
 .sessions[1].agent = "/root/other"
 .sessions[1].events[-1].payload.turn_id = "other-turn"
+.sessions[1].events[-1].payload.turn_id = null | .sessions[1].events[-2].payload.turn_id = null
+.sessions[1].events[-1].payload.last_agent_message = "VERDICT: rejected\nVERDICT: approved" | .sessions[1].events[-2].payload.item.content[0].text = .sessions[1].events[-1].payload.last_agent_message
 .sessions[1].events[-1].payload.type = "unknown_terminal"
 .sessions[1].events[-1].payload.last_agent_message = "VERDICT: rejected" | .sessions[1].events[-2].payload.item.content[0].text = "VERDICT: rejected"
 .files["docs/maxi/specs/0001-line-counter/reviews/design-review.md"] |= gsub("VERDICT: approved"; "VERDICT: rejected")
