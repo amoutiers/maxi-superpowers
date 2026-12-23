@@ -17,7 +17,7 @@ Extract or explicitly correct a structured `tasks.md` from an existing `plan.md`
 
 ## Process
 
-1. **Read inputs and gate extraction** — load `plan.md` as primary source; also load `spec.md`, `research.md`, `data-model.md`, and `contracts/` if they exist alongside it in `docs/maxi/specs/NNNN-slug/`. Before extraction or any write, load `review` support by its registered skill name without executing its review workflow. Use the exact loaded `review/SKILL.md` directory to resolve the canonical absolute `design_contract` path to adjacent `design-contract.sh`, requiring a regular, non-symlink file. Never search the client project for helpers or fall back to a local skills directory. Run:
+1. **Read inputs and gate extraction** — load `plan.md` as primary source; also load `spec.md`, `research.md`, `data-model.md`, and `contracts/` if they exist alongside it in `docs/maxi/specs/NNNN-slug/`. Before extraction or any write, follow [skill-resolution.md](../using-maxi/skill-resolution.md) with the loaded tasks owner. Resolve the canonical absolute `design_contract` path to a regular, non-symlink file with `design_contract="$(bash "$maxi_skills_root/using-maxi/resolve-skill.sh" "$maxi_owner_skill" review design-contract.sh)"`. Stop on failure. Never search the client project for helpers or fall back to a local skills directory. Run:
    ```bash
    bash "$design_contract" verify "$review_path" "$spec_path" "$plan_path" "$project_root"
    ```

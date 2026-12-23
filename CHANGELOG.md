@@ -1,3 +1,8 @@
+## [2.10.0] - 2026-12-23
+
+- Resolve verification helpers without loading sibling instructions.
+- Run implementation and SDD coordination in one context with independent workers and reviewers.
+- Measure retained Codex usage offline across interruptions and child sessions.
 
 ## [2.9.2] - 2026-12-01
 

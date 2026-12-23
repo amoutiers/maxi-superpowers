@@ -44,7 +44,7 @@ assert_grep "$ROOT/skills/implement/SKILL.md" \
 assert_grep "$ROOT/skills/implement/SKILL.md" \
   'before any write or `/maxi:x-develop` dispatch' \
   "readiness verification is pre-write"
-require_literal "$IMPLEMENT" 'exact loaded `analyze/SKILL.md`' 'implement does not bind the verifier to the loaded analyze skill'
+require_literal "$IMPLEMENT" '"$maxi_owner_skill" analyze readiness-contract.sh' 'implement does not bind the verifier to its installed snapshot'
 assert_grep "$IMPLEMENT" 'canonical absolute.*`readiness_contract`' 'implement does not canonicalize the installed verifier path'
 require_literal "$IMPLEMENT" 'regular, non-symlink file' 'implement accepts an unsafe installed verifier'
 if [ "$(grep -Fc 'bash "$readiness_contract" verify \' "$IMPLEMENT")" -ne 2 ]; then

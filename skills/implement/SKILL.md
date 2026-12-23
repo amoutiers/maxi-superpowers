@@ -20,11 +20,11 @@ Execute the implementation plan from `tasks.md`. Delegates to `/maxi:x-develop`.
 
 ## Runtime binding
 
-Load [skill-resolution.md](../using-maxi/skill-resolution.md). Resolve `analyze`, `x-develop`, and `finishing-a-development-branch` with `bash "$maxi_skills_root/using-maxi/resolve-skill.sh" "$maxi_owner_skill" NAME` before their handoffs, and read the complete returned instructions. The readiness verifier remains adjacent to the loaded, snapshot-bound analyze skill.
+Load [skill-resolution.md](../using-maxi/skill-resolution.md). Bind the loaded implement owner. Resolve and load `x-develop` at its handoff and `finishing-a-development-branch` only after persisted `done`.
 
 ## Process
 
-1. **Verify readiness review** — first resolve the verifier from the installed plugin snapshot. Load `analyze` by its registered skill name and take the exact loaded `analyze/SKILL.md` path reported by the skill loader. Canonicalize its containing directory to a physical absolute path and set the canonical absolute `readiness_contract` path to the adjacent `readiness-contract.sh`. Require it to resolve to a regular, non-symlink file (`-f` and not `-L`); otherwise stop before any write or `/maxi:x-develop` dispatch. Do not search from the project root or use a project-relative fallback.
+1. **Verify readiness review** — first resolve the verifier from the installed plugin snapshot. On every start or resume set the canonical absolute path `readiness_contract` with `readiness_contract="$(bash "$maxi_skills_root/using-maxi/resolve-skill.sh" "$maxi_owner_skill" analyze readiness-contract.sh)"`. Require it to resolve to a regular, non-symlink file (`-f` and not `-L`); otherwise stop before any write or `/maxi:x-develop` dispatch. Do not search from the project root or use a project-relative fallback.
 
    Bind the explicit physical `project_root`. The installed verifier resolves its sibling review-input helper; missing or symlinked helpers fail closed. Legacy v1 evidence and constitution/ADR changes require a new actual `/maxi:analyze`, never restamping old evidence.
 
@@ -36,7 +36,7 @@ Load [skill-resolution.md](../using-maxi/skill-resolution.md). Resolve `analyze`
    Require exit 0 and exactly one stdout line: `READINESS_VERIFIED`. On any failure, stop before any write or `/maxi:x-develop` dispatch, report that the readiness evidence is missing, malformed, blocked, unsupported, or stale, and instruct the user to run `/maxi:analyze`.
 2. **Bind artifacts** — load the selected root's canonical `spec.md`, `plan.md`, and `tasks.md`. Identify `- [ ]` (pending) and `- [x]` (complete) tasks. Pass the exact canonical `spec.md`, `plan.md`, and `tasks.md` paths to `/maxi:x-develop`.
 3. **Transition to implementing** — update spec.md frontmatter `status: → implementing`; also set `updated: [today's ISO date]` on spec.md. Do this before first task begins.
-4. **Delegate to /maxi:x-develop** — **REQUIRED SUB-SKILL.** Pass those three paths. Do NOT implement tasks directly in this session. `x-develop` owns projection, incremental reconciliation, upstream SDD, and the whole-branch review.
+4. **Delegate to /maxi:x-develop** — **REQUIRED SUB-SKILL.** Pass those three paths. Run this role and SDD in the current controller. Never spawn a second controller. Do NOT implement tasks directly in this session. `x-develop` owns projection, incremental reconciliation, upstream SDD, and the whole-branch review.
 5. **Consume the result** — Do not tick task checkboxes in this skill; `x-develop` is the one incremental checkbox owner. Do not dispatch another code review; upstream SDD already owns the final review. Accept only the exact `READY_TO_FINISH` token together with its projection lineage and aggregated `Ruling:` lines. Any other result leaves the spec at `implementing` and stops without branch finishing.
 6. **ADR nudge on rulings** — for a returned `Ruling:` that records an architectural choice absent from `plan.md`, invoke `/maxi:x-adr`. The ADR skill drafts and requests its own consent. Do not rewrite the ruling or its SDD evidence.
 7. **Transition to done** — after `READY_TO_FINISH`, reread `tasks.md` and require every canonical task to be checked. Count remaining `- [ ]` items. If any remain, stop. Otherwise persist `status: implementing → done` and today's `updated:` value.

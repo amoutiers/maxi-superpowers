@@ -20,7 +20,7 @@ Antigravity uses `.antigravity-plugin/plugin.json` and native skill discovery wi
 
 ## Runtime binding
 
-For a Maxi operation, load [skill-resolution.md](skill-resolution.md) and bind delegated skills and their helpers to the loaded Maxi owner's physical installed snapshot with `resolve-skill.sh`. Missing bundled instructions stop that handoff. On Codex, `x-develop` loads [codex-waiting.md](../x-develop/codex-waiting.md): event waits respect platform and communication limits; unchanged timeouts continue the wait, with silent-child reconciliation at five-minute elapsed intervals.
+For a Maxi operation, load [skill-resolution.md](skill-resolution.md) and bind delegated skills and their helpers to the loaded Maxi owner's physical installed snapshot with `resolve-skill.sh`. Missing bundled instructions stop that handoff. On Codex, `x-develop` loads [codex-waiting.md](../x-develop/codex-waiting.md): event waits respect platform and communication limits; unchanged timeouts continue the wait, with silent-child reconciliation at five-minute elapsed intervals. Helper lookup skips sibling instructions. `implement`, `x-develop` and SDD share one controller that directly dispatches workers and independent reviewers.
 
 ## The Pipeline
 

@@ -28,7 +28,7 @@ Every new or structurally corrected `plan.md` also carries exactly one `Review F
 
 The plan owner loads the complete registered installed writing-plans skill before drafting or structural correction; an unavailable skill stops planning.
 
-Maxi operations bind delegated skills and helpers to the loaded owner's physical installed snapshot through `using-maxi/resolve-skill.sh`; missing bundled instructions stop the handoff. Codex SDD loads `x-develop/codex-waiting.md`: event waits respect platform and communication limits, while silent-child reconciliation uses five-minute elapsed intervals. An unchanged timeout continues the wait without fresh inspection. These runtime adaptations preserve the existing phase and review gates.
+Maxi operations bind delegated skills and helpers to the loaded owner's physical installed snapshot through `using-maxi/resolve-skill.sh`; missing bundled instructions stop the handoff. Codex SDD loads `x-develop/codex-waiting.md`: event waits respect platform and communication limits, while silent-child reconciliation uses five-minute elapsed intervals. An unchanged timeout continues the wait without fresh inspection. These runtime adaptations preserve the existing phase and review gates. Helper lookup skips sibling instructions. `implement`, `x-develop` and SDD share one controller that directly dispatches workers and independent reviewers.
 
 ## Vendored Skills
 

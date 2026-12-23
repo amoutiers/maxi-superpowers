@@ -25,7 +25,6 @@ class Retention(unittest.TestCase):
         fixtures.make_complete(root)
         data = json.loads((root / 'evidence.json').read_text())
         (root / 'source-head.txt').write_text(fixtures.run('git', '-C', str(fixtures.SKILLS.parent), 'rev-parse', 'HEAD') + '\n')
-        (root / 'installed-plugin.json').write_text('{"name":"maxi","version":"unit-fixture"}\n')
         # Complete the recorded-shape unit fixture with each reviewer's real package read.
         for entry, stage in ((data, 'resume'), (data['migration'], 'migration')):
             report = Path(entry['final_review']).read_text()

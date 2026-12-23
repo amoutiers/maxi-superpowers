@@ -268,6 +268,7 @@ def make_complete(directory):
     reviews.mkdir(parents=True)
     installed = root / "installed-skills"
     shutil.copytree(SKILLS, installed)
+    shutil.copyfile(SKILLS.parent / ".codex-plugin/plugin.json", root / "installed-plugin.json")
     constitution = fixture / "docs/maxi/constitution.md"
     constitution.write_text("# Constitution\n\nUse the complete Maxi pipeline.\n")
     spec = spec_dir / "spec.md"
@@ -519,6 +520,8 @@ class UpgradeEvidenceTest(unittest.TestCase):
                 actor = checker.task_execution(stage, Path(data['fixture']), Path(data['ledger']).parent,
                     number, data['first'] if number == 1 else data['head'])
                 self.assertEqual(actor, f'/root/task1_sdd/task{number}_implementer')
+                with self.assertRaisesRegex(ValueError, 'direct controller'):
+                    checker.direct_dispatch(stage['sessions'], actor, review['context'])
             stage = checker.stage_data(root, 'resume')
             final = checker.reviewer_terminal(stage['sessions'], data['context'])
             self.assertEqual(len(checker.review_dispatch(stage['sessions'], data['context'],

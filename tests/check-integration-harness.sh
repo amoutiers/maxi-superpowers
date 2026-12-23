@@ -560,4 +560,8 @@ del(.outcome)
 MUTATIONS
 fi
 
+if ! python3 "$ROOT/tests/integration/test-token-usage.py"; then
+  failures=$((failures + 1))
+fi
+
 summary_and_exit "integration harness checks"
