@@ -14,6 +14,16 @@ the return boundary to `/maxi:implement`.
 
 **Announce at start:** "I'm using Subagent-Driven Development to execute this plan."
 
+## Single controller
+
+Execute the bound SDD loop in the same context as implement, including on
+resume. Never delegate coordination. Directly spawn each implementer and
+independent reviewer as a separate child. Never implement or self-review.
+Reference the bound brief and package paths in dispatches. Keep mandatory
+prompt content, complete reviewer inputs and verbatim outputs. Return concise
+summaries and evidence paths for routine progress. Preserve terminal tokens,
+rulings, lineage and receipt checks unchanged.
+
 ## Runtime binding
 
 Load [skill-resolution.md](../using-maxi/skill-resolution.md). Run `bash "$maxi_skills_root/using-maxi/resolve-skill.sh" "$maxi_owner_skill" subagent-driven-development` and read the complete returned skill before SDD dispatch. Its prompts and helpers come from that same snapshot. On Codex, load [codex-waiting.md](codex-waiting.md) before executing its task loop; this platform adaptation separates capped waits from the five-minute silent-child reconciliation interval.

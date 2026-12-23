@@ -230,6 +230,33 @@ def issued_children(sessions):
     return issued
 
 
+def single_controller(manifest):
+    plugin = json.loads(manifest.read_text())
+    version = plugin.get("version")
+    require(plugin.get("name") == "maxi" and isinstance(version, str) and
+            re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "unknown installed plugin version")
+    return tuple(map(int, version.split("."))) >= (2, 10, 0)
+
+
+def direct_dispatch(sessions, *actors):
+    issued = issued_children(sessions)
+    require(len(set(actors)) == len(actors), "self-review or reused actor")
+    for actor in actors:
+        require(actor in issued and issued[actor][0]["agent"] == "/root",
+                "implementation requires direct controller dispatch")
+
+
+def check_lookup(sessions, body):
+    for session in sessions:
+        if session["agent"] != "/root":
+            continue
+        for event in session["events"]:
+            item = event.get("payload", {}).get("item", {})
+            if item.get("type") == "CommandExecution":
+                require(body.strip() not in item.get("aggregated_output", ""),
+                        "helper lookup loaded sibling instructions")
+
+
 def review_dispatch(sessions, context, spec, plan, final):
     if not re.fullmatch(r"/root(?:/[a-z][a-z0-9_]{0,127})+", context):
         raise ValueError("invalid reviewer context")
@@ -777,6 +804,13 @@ def check(directory):
     workspace = Path(evidence["ledger"]).parent
     first_actor = task_execution(stages["first-task"], fixture, workspace, 1, first)
     second_actor = task_execution(stages["resume"], fixture, workspace, 2, second)
+    if single_controller(directory / "installed-plugin.json"):
+        direct_dispatch(stages["first-task"]["sessions"], first_actor, reviews[0]["context"])
+        direct_dispatch(stages["resume"]["sessions"], second_actor, reviews[1]["context"], evidence["context"])
+        direct_dispatch(stages["migration"]["sessions"], evidence["migration"]["context"])
+        check_lookup(stages["tasks"]["sessions"], (installed / "review/SKILL.md").read_text())
+        for name in ("first-task", "resume"):
+            check_lookup(stages[name]["sessions"], (installed / "analyze/SKILL.md").read_text())
     require(first_actor != second_actor and
             all(session.get("agent") != first_actor for session in stages["resume"]["sessions"]),
             "Task 1 execution actor was replayed during resume")

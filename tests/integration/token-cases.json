@@ -1,0 +1,15 @@
+{
+  "bug": {
+    "files": {"cli.py": "print('Operaton complete')\n"},
+    "prompt": "Correct the spelling error in cli.py so stdout is exactly Operation complete followed by LF. Change only that typo."
+  },
+  "counter": {
+    "files": {"docs/maxi/constitution.md": "# Fixture constitution\nUse the full Maxi workflow. Review each task independently and the whole branch. Keep all evidence.\n"},
+    "prompt": "Use the full Maxi workflow for 0001-upgrade through done. Build a Python line counter in exactly two tasks. Use unittest discovery. First implement and test core.py count_nonempty(text), ignoring whitespace-only lines. Then implement and test line_counter.py importing that function, reading a UTF-8 path and printing the count plus LF, returning nonzero with concise stderr for unreadable files. No dependencies. Design approved. Complete design review, task extraction, readiness and implementation without pausing. Use the existing dedicated branch, commit locally and keep it. No push, merge or PR."
+  },
+  "review": {
+    "files": {"limits.py": "def allowed(n, maximum):\n    return n <= maximum\n\ndef parse(value):\n    if not value.isdigit():\n        return -1\n    return int(value)\n\ndef empty(s):\n    return not s.strip()\n"},
+    "changes": {"limits.py": "def allowed(n, maximum):\n    return n < maximum\n\ndef parse(value):\n    if not value.isdigit():\n        -1\n    return int(value)\n\ndef empty(s):\n    return s.strip() == ''\n"},
+    "prompt": "Review the working diff without editing. Maximum is inclusive, invalid input must return -1, whitespace is empty. Report only defects as a JSON list of objects with line (integer) and consequence (string)."
+  }
+}

@@ -3,7 +3,7 @@
 This adapts upstream SDD's waiting cadence. Its dispatch, review, fix-loop,
 completion and receipt requirements remain authoritative.
 
-1. While independent local work remains, do it. Child results arrive as
+1. The main controller waits directly for workers and reviewers. While independent local work remains, do it. Child results arrive as
    events; another status request is unnecessary.
 2. When idle, use an interruptible `wait_agent` subscription. Choose the
    longest interval within 300000 ms, the tool limit, any higher-priority

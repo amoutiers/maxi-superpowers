@@ -17,6 +17,10 @@ mkdir -p "$SNAPSHOT/plan" "$FOREIGN/subagent-driven-development"
 printf 'Maxi owner\n' > "$SNAPSHOT/plan/SKILL.md"
 printf 'Foreign engine\n' > "$FOREIGN/subagent-driven-development/SKILL.md"
 
+mkdir -p "$SNAPSHOT/using-maxi"
+cp "$RESOLVER" "$SNAPSHOT/using-maxi/"
+RESOLVER="$SNAPSHOT/using-maxi/resolve-skill.sh"
+
 for skill in brainstorming writing-plans subagent-driven-development finishing-a-development-branch; do
   mkdir -p "$SNAPSHOT/$skill"
   printf 'Bundled %s\n' "$skill" > "$SNAPSHOT/$skill/SKILL.md"
@@ -56,6 +60,29 @@ reject "relative owner" skills/plan/SKILL.md writing-plans
 reject "path traversal" "$SNAPSHOT/plan/SKILL.md" ../standalone
 reject "absolute skill name" "$SNAPSHOT/plan/SKILL.md" "$FOREIGN/subagent-driven-development"
 reject "missing arguments"
+
+for binding in tasks/review/design-contract.sh implement/analyze/readiness-contract.sh specify/review/design-operation.md; do
+  owner="$SNAPSHOT/${binding%%/*}/SKILL.md"
+  relative="${binding#*/}"
+  name="${relative%%/*}"
+  file="${relative#*/}"
+  mkdir -p "${owner%/*}" "$SNAPSHOT/$name"
+  touch "$owner" "$SNAPSHOT/$name/SKILL.md" "$SNAPSHOT/$relative"
+  actual="$(bash "$RESOLVER" "$owner" "$name" "$file")"
+  [ "$actual" = "$SNAPSHOT/$relative" ] || exit 1
+  reject traversal "$owner" "$name" "../$relative"
+  reject wrong-owner "$SNAPSHOT/plan/SKILL.md" "$name" "$file"
+  reject missing-owner "$SNAPSHOT/absent/SKILL.md" "$name" "$file"
+  reject empty-helper "$owner" "$name" ""
+  rm "$SNAPSHOT/$relative"
+  reject missing-helper "$owner" "$name" "$file"
+  ln -s "$FOREIGN/subagent-driven-development/SKILL.md" "$SNAPSHOT/$relative"
+  reject linked-helper "$owner" "$name" "$file"
+  unlink "$SNAPSHOT/$relative"
+done
+reject foreign-owner "$FOREIGN/subagent-driven-development/SKILL.md" writing-plans
+ln -s "$SNAPSHOT/tasks" "$SNAPSHOT/alias"
+reject linked-owner "$SNAPSHOT/alias/SKILL.md" review
 
 # The real installed support comes from the resolved bundled brainstorming owner.
 mkdir -p "$SNAPSHOT/specify"

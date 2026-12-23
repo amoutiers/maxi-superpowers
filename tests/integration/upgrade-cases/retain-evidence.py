@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import uuid
 
 sys.dont_write_bytecode = True
 
@@ -39,6 +40,21 @@ def local_file(root, relative):
     require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root.resolve()),
             f'missing or symlinked proof dependency: {relative}')
     return path
+
+
+def retain_attempt(root, sessions, name, code, elapsed, metadata):
+    """Persist native traces before scoring, independently of migration."""
+    target = root / uuid.uuid4().hex
+    target.mkdir(mode=0o700, parents=True)
+    native = target / "stages" / name / "native"
+    native.mkdir(parents=True)
+    stage = dict(name=name, exit_code=code, elapsed_seconds=elapsed)
+    (target / "stages.json").write_text(json.dumps([stage]))
+    (target / "attempt.json").write_text(json.dumps(metadata))
+    for path in sessions.rglob("*.jsonl"):
+        require(not path.is_symlink() and not (native / path.name).exists(), "ambiguous trace")
+        shutil.copyfile(path, native / path.name)
+    return target
 
 
 def capture(directory):
