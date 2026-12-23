@@ -114,8 +114,10 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp).resolve()
     old = root/"old/skills"
     old.parent.mkdir()
-    ref = "68ca2917a723a5ea69a12b88ad2693397af64088"
-    assert run("git", "rev-parse", "v2.10.0^{commit}") == ref
+    # Pin the complete source tree across commit identity rewrites.
+    ref = run("git", "rev-parse", "v2.10.0^{commit}")
+    if run("git", "rev-parse", ref + "^{tree}") != "5d260eb2a62b57022a6408468c03b4322f246d1c":
+        raise ValueError("Unexpected v2.10.0 source tree")
     archive = subprocess.check_output(["git", "archive", ref, "skills", ".codex-plugin/plugin.json"])
     subprocess.run(["tar", "-xf", "-", "-C", old.parent], input=archive, check=True)
     assert sha(old/"subagent-driven-development/scripts/review-package") != sha(skills/"subagent-driven-development/scripts/review-package")
