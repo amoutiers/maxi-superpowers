@@ -1,5 +1,5 @@
 name: maxi
-version: 2.10.0
+version: 2.11.0
 description: Maxi skills and workflow bootstrap for Hermes Agent
 provides_hooks:
   - pre_llm_call

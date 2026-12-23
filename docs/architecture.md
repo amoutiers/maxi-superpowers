@@ -4,10 +4,10 @@ Antigravity uses `.antigravity-plugin/plugin.json` and native skill discovery wi
 
 ## Plugin Overview
 
-maxi-superpowers vendors superpowers v7.0.0 and has packaging surfaces for Claude Code, Antigravity, Codex App, Codex CLI, Cursor, Devin CLI, Factory Droid, Gemini CLI, GitHub Copilot CLI, Grok Build CLI, Kimi Code, Muse, OpenCode, Pi, Qwen Code, and Hermes Agent. Native qualification remains host-specific. The plugin has two layers:
+maxi-superpowers vendors superpowers v7.1.0 and has packaging surfaces for Claude Code, Antigravity, Codex App, Codex CLI, Cursor, Devin CLI, Factory Droid, Gemini CLI, GitHub Copilot CLI, Grok Build CLI, Kimi Code, Muse, OpenCode, Pi, Qwen Code, and Hermes Agent. Native qualification remains host-specific. The plugin has two layers:
 
 1. **Spec-driven pipeline**: 19 Maxi-native skills: 13 user-facing, 2 internal, 1 session, and 3 migration skills. The forward pipeline reads project artifacts and enforces its documented prerequisites; lifecycle and migration skills use only the prerequisites named by their own contracts.
-2. **Superpowers implementation engine**: 15 vendored superpowers v7.0.0 skills (`brainstorming`, `writing-plans`, `executing-plans`, `diagnosing-superpowers`, and others) perform delegated work. The 19 Maxi-native skills retain pipeline ownership; imported Native mode is outside Maxi's SDD completion contract.
+2. **Superpowers implementation engine**: 15 vendored superpowers v7.1.0 skills (`brainstorming`, `writing-plans`, `executing-plans`, `diagnosing-superpowers`, and others) perform delegated work. The 19 Maxi-native skills retain pipeline ownership; imported Native mode is outside Maxi's SDD completion contract.
 
 The result is a reproducible, auditable route from a feature request to shipped code. The loaded `using-maxi` session skill also triggers Git closure for a completed local batch or independent external wait. `implement` delegates to the bundled `/maxi:finishing-a-development-branch` after its `done` write and reports the actual Git disposition with exact scope, evidence, and next action. Explicitly authorized maintenance uses its bounded scope and checks; a partial Maxi spec cannot take that route. Git outcomes are reports, not pipeline statuses.
 
@@ -187,7 +187,7 @@ Each phase has one responsibility and remains mandatory in order. There is no sk
 superpowers is vendored as a git subtree at `vendor/superpowers/`:
 
 ```bash
-# Current pin: v7.0.0 (see VENDORED.md)
+# Current pin: v7.1.0 (see VENDORED.md)
 bash scripts/bump-superpowers.sh <new-tag>
 bash scripts/sync-superpowers.sh
 ```
@@ -196,7 +196,7 @@ bash scripts/sync-superpowers.sh
 
 ## Harness Strategy
 
-Maxi's sixteen-host inventory is addressed through executable adapters, declarative manifests, native discovery, or marketplace-only distribution. [ADR-0031](maxi/adr/0031-align-superpowers-v6-4-model.md) records the earlier v6.4 adaptation; the current import is v7.0.0. The OpenCode V2 adapter uses its native skill and context hooks. Muse packaging and Qwen's Claude marketplace conversion are integrated, with native limits recorded below:
+Maxi's sixteen-host inventory is addressed through executable adapters, declarative manifests, native discovery, or marketplace-only distribution. [ADR-0031](maxi/adr/0031-align-superpowers-v6-4-model.md) records the earlier v6.4 adaptation; the current import is v7.1.0. The OpenCode V2 adapter uses its native skill and context hooks. Muse packaging and Qwen's Claude marketplace conversion are integrated, with native limits recorded below:
 
 | Harness | Mechanism |
 |---|---|
@@ -230,7 +230,7 @@ Hook ownership:
 
 The package is validated by the fast tier (`check-antigravity-plugin.sh`, `check-plugin-manifest.sh`, `check-declarative-harnesses.sh`, `check-hermes-plugin.sh`, `check-codex-plugin.sh`, `check-hooks.sh`, `check-cursor-hooks.sh`, `check-opencode-plugin.sh`, `check-bootstrap-parity.sh`, `check-pi-extension.sh`). The bootstrap preamble is identical across the bash hook, the OpenCode plugin, and the Pi extension (parity-guarded).
 
-Source identities, actual installed-agent results and host-specific limits are recorded in the [v7.0.0 local qualification report](superpowers/qualification/2026-10-17-superpowers-7-adaptation.md). Package validation, deterministic adapter checks and native conversation behavior remain separate evidence.
+Source identities, actual installed-agent results and host-specific limits are recorded in the [October 2026 local qualification report](superpowers/qualification/2026-10-17-superpowers-7-adaptation.md). Package validation, deterministic adapter checks and native conversation behavior remain separate evidence.
 
 ## Design Decisions
 
@@ -251,3 +251,8 @@ Source identities, actual installed-agent results and host-specific limits are r
 - Specs at status `drafting` or `specified` must pass through the full remaining pipeline from that status.
 - `/maxi:migrate-from-speckit` is an **explicit exception**: it infers status from pre-existing spec-kit artefacts (`planned`, `tasked`, `done`). Trust is delegated to the spec-kit history. From the inferred status forward, the strict pipeline applies without exception.
 - Migrated specs with status above `specified` have a `## Migration Notes` section appended, documenting which maxi pipeline phases were not run. This section is informational — it records provenance, not a mandate to re-run phases.
+
+
+### Full review delivery in 2.11
+
+Retain full owner coverage. Send one indexed snapshot per reserved pass, inline unless ordered native reads are available before publication. Before stamping, verify the dispatch and verdict directly in the native controller and reviewer journals for that pass. The current adapter supports Codex. Missing proof preserves the reservation, including on resume. Apply the installed SDD branch guard before implementation writes. Verify the Maxi projection before every brief, including cached resumes.

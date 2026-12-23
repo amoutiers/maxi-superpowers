@@ -116,4 +116,9 @@ All vendored superpowers skills are available to Claude under the `maxi:` namesp
 | `/maxi:receiving-code-review` | Process review feedback with technical rigor |
 | `/maxi:using-superpowers` | Select and load the applicable upstream skills |
 
-These 15 skills are vendored from [superpowers v7.0.0](https://github.com/obra/superpowers), alongside 19 Maxi-native skills. Imported inline execution does not satisfy Maxi's SDD completion contract. Keep Maxi's independent [design reviewer](../skills/review/design-reviewer.md) even though upstream removed its plan reviewer prompt. Do not hand-edit vendored skills; run `scripts/sync-superpowers.sh` after any version bump.
+These 15 skills are vendored from [superpowers v7.1.0](https://github.com/obra/superpowers), alongside 19 Maxi-native skills. Imported inline execution does not satisfy Maxi's SDD completion contract. Keep Maxi's independent [design reviewer](../skills/review/design-reviewer.md) even though upstream removed its plan reviewer prompt. Do not hand-edit vendored skills; run `scripts/sync-superpowers.sh` after any version bump.
+
+
+### Full review delivery in 2.11
+
+Retain full owner coverage. Send one indexed snapshot per reserved pass, inline unless ordered native reads are available before publication. Before stamping, verify the dispatch and verdict directly in the native controller and reviewer journals for that pass. The current adapter supports Codex. Missing proof preserves the reservation, including on resume. Apply the installed SDD branch guard before implementation writes. Verify the Maxi projection before every brief, including cached resumes.

@@ -41,4 +41,7 @@ for vendor_dir in "$VENDOR"/*/; do
   fi
 done
 
+python3 -I "$SKILLS/using-maxi/package.py"
+diff "$ROOT/vendor/superpowers/LICENSE" "$SKILLS/using-maxi/LICENSE.superpowers"
+diff <(jq -r '.exports|keys[]' "$SKILLS/using-maxi/superpowers.json") <(cd "$VENDOR" && printf '%s\n' * | LC_ALL=C sort)
 summary_and_exit "vendor sync checks"

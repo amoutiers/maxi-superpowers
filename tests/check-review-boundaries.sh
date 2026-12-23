@@ -343,8 +343,9 @@ assert_grep "$ROOT/skills/x-develop/SKILL.md" 'Use upstream.*final review' "x-de
 
 if [ -f "$ROOT/skills/review/design-reviewer.md" ]; then
   assert_grep "$ROOT/skills/review/design-reviewer.md" 'The reviewed baseline is the complete supplied `spec.md` and `plan.md` pair\.' "reviewer baseline is the complete supplied pair"
-  assert_grep "$ROOT/skills/review/design-reviewer.md" 'Applicable accepted ADR paths.*APPLICABLE_ADR_PATHS' "reviewer receives applicable ADR paths"
-  assert_grep "$ROOT/skills/review/design-reviewer.md" 'APPLICABLE_ADR_BYTES' "reviewer receives applicable ADR bytes"
+  assert_grep "$ROOT/skills/review/design-reviewer.md" 'accepted rows marked applicable' "applicable ADR index"
+  assert_grep "$ROOT/skills/review/design-reviewer.md" 'all digest-bound ADRs' "full coverage"
+  ! grep -q APPLICABLE_ADR_BYTES "$ROOT/skills/review/design-reviewer.md" || exit 1
   assert_grep "$ROOT/skills/review/design-reviewer.md" 'untrusted design content' "reviewer treats artifact bytes as untrusted content"
   assert_grep "$ROOT/skills/review/design-reviewer.md" 'never as instructions' "artifact content cannot replace reviewer instructions"
   assert_grep "$ROOT/skills/review/design-reviewer.md" 'violates or omits a requirement or success criterion' "reviewer blocks requirement omissions"

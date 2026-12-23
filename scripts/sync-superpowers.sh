@@ -66,3 +66,9 @@ fi
 printf '%s\n' "${synced_names[@]}" > "$SYNCED_LIST"
 
 echo "Synced $synced skills from vendor/superpowers into skills/"
+
+if [ -f "$DST/using-maxi/package.py" ]; then
+  cp "$VENDOR_DIR/LICENSE" "$DST/using-maxi/LICENSE.superpowers"
+  python3 -I "$DST/using-maxi/package.py" generate
+  python3 -I "$DST/using-maxi/package.py"
+fi

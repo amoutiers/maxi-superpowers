@@ -64,6 +64,7 @@ if [ -f "$MUSE_PLUGIN" ]; then
   cp "$ROOT/hooks/session-start" "$muse_stage/hooks/session-start"
   cp -R "$ROOT/skills" "$muse_stage/skills"
   if [ -z "$(find "$muse_stage" -type l -print -quit)" ] &&
+    python3 -I "$muse_stage/skills/using-maxi/package.py" &&
     [ -f "$muse_stage/hooks/session-start" ] &&
     jq -e -r '.capabilities.skills[].path' "$MUSE_PLUGIN" | while IFS= read -r path; do [ -f "$muse_stage/$path" ] && [ ! -L "$muse_stage/$path" ] || exit 1; done; then
     echo "OK  [Muse staged package has regular skill and hook paths without symlinks]"

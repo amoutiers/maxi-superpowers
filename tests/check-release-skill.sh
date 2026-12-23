@@ -111,4 +111,9 @@ fi
 
 assert_grep "$ROOT/.gitignore" '^\.superpowers/$' ".superpowers/: execution scratch is ignored"
 
+inventory="$ROOT/skills/using-maxi/superpowers.json"
+assert_jq "$inventory" '.version' "$(jq -r .version "$ROOT/vendor/superpowers/.claude-plugin/plugin.json")" "release inventory matches upstream"
+assert_grep "$ROOT/tests/run-all.sh" '^run_check .*upgrade-cases/test-switch.py" .* python3$' "default suite runs offline rollback regression"
+assert_grep "$ROOT/VENDORED.md" '^Source revision: [0-9a-f]\{40\}$' "source revision is pinned"
+
 summary_and_exit "release skill checks"

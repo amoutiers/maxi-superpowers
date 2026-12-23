@@ -2,7 +2,7 @@
 
 ## Overview
 
-maxi-superpowers vendors 15 skills from superpowers v7.0.0 via git subtree and adds 19 Maxi-native skills: 13 user-facing commands (`constitution`, `specify`, `clarify`, `plan`, `review`, `tasks`, `analyze`, `implement`, `board`, `cancel`, `park`, `resume`, `revise`), 2 internal pipeline skills (`x-adr`, `x-develop`), 1 session skill (`using-maxi`), and 3 migration skills (`migrate-from-speckit`, `migrate-from-brownfield`, `migrate-adr`). The current Maxi host inventory covers Claude Code, Antigravity, Codex App, Codex CLI, Cursor, Devin CLI, Factory Droid, Gemini CLI, GitHub Copilot CLI, Grok Build CLI, Kimi Code, Muse, OpenCode, Pi, Qwen Code, and Hermes Agent. Native qualification remains host-specific.
+maxi-superpowers vendors 15 skills from superpowers v7.1.0 via git subtree and adds 19 Maxi-native skills: 13 user-facing commands (`constitution`, `specify`, `clarify`, `plan`, `review`, `tasks`, `analyze`, `implement`, `board`, `cancel`, `park`, `resume`, `revise`), 2 internal pipeline skills (`x-adr`, `x-develop`), 1 session skill (`using-maxi`), and 3 migration skills (`migrate-from-speckit`, `migrate-from-brownfield`, `migrate-adr`). The current Maxi host inventory covers Claude Code, Antigravity, Codex App, Codex CLI, Cursor, Devin CLI, Factory Droid, Gemini CLI, GitHub Copilot CLI, Grok Build CLI, Kimi Code, Muse, OpenCode, Pi, Qwen Code, and Hermes Agent. Native qualification remains host-specific.
 
 Antigravity uses `.antigravity-plugin/plugin.json` and native skill discovery without a session-start hook. The `using-maxi` description requests a conversation-start project check; its body activates the pipeline only when `docs/maxi/` exists. An explicit Maxi command retains its own prerequisites. No root rule or per-model-call hook is added.
 
@@ -135,6 +135,7 @@ Run `bash tests/run-all.sh` after changes.
 - `check-integration-harness.sh`: optional Codex integration harness stays runnable on macOS without GNU `timeout`, keeps prompt discovery guarded, verifies one completed JSONL command result read the byte-checked installed skill snapshot, recognizes complete installed Python reads and captured reservations, checks independent builder identities and full event-time canonical reads, guards scripted intent/opt-out answers, and runs the design and upgrade evidence checker regressions
 - `integration/test-codex-timeout.sh` — macOS Perl deadline-supervisor regression runs in the fast tier, including material plugin staging and timeout status 124
 - `check-doc-consistency-skill.sh` — local doc-consistency skills stay aligned with the Mandatory Sync 5 rule
+- `integration/upgrade-cases/test-switch.py` runs the offline 2.10 package switch and rollback with the local v2.10.0 tag.
 - `check-release-skill.sh`: release instructions keep the fast-tier/doc-consistency gates, bump and stage all ten plugin manifests, select the canonical plugin by name, and update three marketplaces in commit 2 while preserving Muse's local source
 - `check-skill-count.sh` — maxi-native skill count, documented review contracts, and Mandatory Sync 5 durable-plan sentence match the filesystem
 - `check-status-consistency.sh` — the 10 FSM statuses are consistent across spec-template, board, and AGENTS.md
@@ -146,3 +147,8 @@ Run `bash tests/run-all.sh` after changes.
 bash tests/run-all.sh --integration
 ```
 Runs `tests/integration/run-all.sh`, including installed readiness and initial/revision/boundary design behavior plus the selectable v7 intent, builder, interview opt-out and draft-only cases. Builder accounting is independent of design-review reservations and uses native child-session reads before clarification; changed final spec bytes do not replace the event-time snapshot. The Git closure suite uses isolated external Git fixtures and independent ref/evidence checks. The design and upgrade runners stage byte-checked skills, use external temporary fixtures and runtime homes, retain structured reviewer allocation/follow-up joins and snapshots under `.superpowers/sdd/integration/`, and fail incomplete evidence (including timeout or unknown dispatch schema). The upgrade runner checks a two-task pause/resume and completed-v1 continuation. Deterministic injected review faults are not live-agent proof. Every prompt in `tests/integration/prompts/*.txt` runs in an isolated local Codex marketplace and is checked to assert one completed JSONL command result reads the byte-checked matching skill snapshot.
+
+
+### Full review delivery in 2.11
+
+Retain full owner coverage. Send one indexed snapshot per reserved pass, inline unless ordered native reads are available before publication. Before stamping, verify the dispatch and verdict directly in the native controller and reviewer journals for that pass. The current adapter supports Codex. Missing proof preserves the reservation, including on resume. Apply the installed SDD branch guard before implementation writes. Verify the Maxi projection before every brief, including cached resumes.

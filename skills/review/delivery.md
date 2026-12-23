@@ -1,0 +1,9 @@
+# Per-pass host evidence
+
+Use the host's actual follow-up and terminal records. Preserve the original events for recovery. Never synthesize observations from intended inputs, reviewer claims or later disk reads. An inaccessible or ambiguous record leaves the reservation pending.
+
+Send one JSON object with brief, mode, optional bodies and a binding object with operation (ID), reservation (reserved report SHA-256), number (integer pass), reviewer (native session identity) and manifest (exact index array). For inline delivery include bodies keyed by manifest path, preserving UTF-8 bytes including final newlines. For paths supply the physical project root and require separate full reads in this pass. Use the same mode on recovery.
+
+On Codex use the physical project root as cwd. Keep the reviewer UUID and native followup_task call ID. The JSON packet for paths includes root (physical project root). Require one separate successful `cat` of each absolute path in that reviewer turn. Prefer inline when ordered command observations are unavailable. Append one LF separator and the verbatim terminal output to the phase-adjusted reservation.
+
+For stamping, set `delivery_locator` to `<reviewer-thread-uuid>:<followup-call-id>`. The installed verifier reads the controller and child JSONL rollouts directly from the host session directory using the inherited CODEX_THREAD_ID and CODEX_HOME (default ~/.codex). Never override host identity or create, copy or edit journals. It joins allocation, dispatch result, native child metadata, reads and terminal output before publication. No controller export is accepted. Resume in the same recorded thread. Missing, encrypted, ambiguous or unsupported host records leave the pass reserved even with inline delivery. Hosts without a native journal adapter cannot stamp a managed review.

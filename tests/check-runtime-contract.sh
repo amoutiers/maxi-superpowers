@@ -18,12 +18,13 @@ printf 'Maxi owner\n' > "$SNAPSHOT/plan/SKILL.md"
 printf 'Foreign engine\n' > "$FOREIGN/subagent-driven-development/SKILL.md"
 
 mkdir -p "$SNAPSHOT/using-maxi"
-cp "$RESOLVER" "$SNAPSHOT/using-maxi/"
+cp -R "$ROOT/skills/using-maxi/." "$SNAPSHOT/using-maxi/"
+for bundled in "$ROOT"/vendor/superpowers/skills/*; do cp -R "$bundled" "$SNAPSHOT/"; done
 RESOLVER="$SNAPSHOT/using-maxi/resolve-skill.sh"
 
 for skill in brainstorming writing-plans subagent-driven-development finishing-a-development-branch; do
   mkdir -p "$SNAPSHOT/$skill"
-  printf 'Bundled %s\n' "$skill" > "$SNAPSHOT/$skill/SKILL.md"
+
   actual="$(bash "$RESOLVER" "$SNAPSHOT/plan/SKILL.md" "$skill")"
   if [ "$actual" != "$SNAPSHOT/$skill/SKILL.md" ]; then
     echo "FAIL [same snapshot]: $skill resolved to $actual" >&2
@@ -47,14 +48,21 @@ reject() {
   fi
 }
 
+mv "$SNAPSHOT/subagent-driven-development/scripts/sdd-repo" "$TMP/sdd-repo"
+reject "missing transitive helper" "$SNAPSHOT/plan/SKILL.md" subagent-driven-development
+printf 'substituted' > "$SNAPSHOT/subagent-driven-development/scripts/sdd-repo"
+reject "changed transitive helper" "$SNAPSHOT/plan/SKILL.md" subagent-driven-development
+mv "$TMP/sdd-repo" "$SNAPSHOT/subagent-driven-development/scripts/sdd-repo"
 rm "$SNAPSHOT/subagent-driven-development/SKILL.md"
 reject "missing bundled skill cannot fall back to co-installed engine" "$SNAPSHOT/plan/SKILL.md" subagent-driven-development
 ln -s "$FOREIGN/subagent-driven-development/SKILL.md" "$SNAPSHOT/subagent-driven-development/SKILL.md"
 reject "foreign skill file symlink" "$SNAPSHOT/plan/SKILL.md" subagent-driven-development
 rm "$SNAPSHOT/subagent-driven-development/SKILL.md"
-rmdir "$SNAPSHOT/subagent-driven-development"
+mv "$SNAPSHOT/subagent-driven-development" "$TMP/removed"
 ln -s "$FOREIGN/subagent-driven-development" "$SNAPSHOT/subagent-driven-development"
 reject "foreign skill directory symlink" "$SNAPSHOT/plan/SKILL.md" subagent-driven-development
+unlink "$SNAPSHOT/subagent-driven-development"
+cp -R "$ROOT/skills/subagent-driven-development" "$SNAPSHOT/"
 reject "missing loaded owner" "$SNAPSHOT/missing/SKILL.md" writing-plans
 reject "relative owner" skills/plan/SKILL.md writing-plans
 reject "path traversal" "$SNAPSHOT/plan/SKILL.md" ../standalone

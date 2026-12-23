@@ -16,6 +16,10 @@ Non-destructive 7-pass cross-artifact quality audit and the named readiness revi
   - If `cancelled`: stop — *"Spec is `cancelled` (terminal) and cannot be analyzed."*
 - Rerunning on `analyzed`/`implementing`/`done` is allowed — status does NOT change again.
 
+## Decision coverage
+
+Use the bound review-inputs.sh index with the physical project root, spec and plan. Keep the complete owner read of all indexed bytes and tasks. Follow historical links in both directions. Report a supersession cycle or a conflict between any accepted decision (even unlinked) and a constitution MUST as Critical, cite both rules and withhold passing readiness. Historical prose alone cannot block a conforming successor. Stop on ambiguous links.
+
 ## Execution Steps
 
 ### Step 1 — Locate Spec

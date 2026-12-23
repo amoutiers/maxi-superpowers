@@ -35,7 +35,7 @@ reject_symlinked_components() {
   IFS="$old_ifs"
 }
 
-[ "$#" -eq 2 ] && [ "$1" = hash ] || die 'usage: review-inputs.sh hash PROJECT_ROOT'
+case "$1:$#" in hash:2|index:4|proof:7) true;; *) false;; esac || die 'expected hash ROOT, index ROOT SPEC PLAN or proof ROOT SPEC PLAN REPORT CANDIDATE DELIVERY_LOCATOR'
 supplied_root="$2"
 [ -n "$supplied_root" ] || die 'project root is required'
 reject_symlinked_components "$supplied_root" || die 'project root contains a symlinked component'
@@ -87,4 +87,10 @@ fi
 
 sort "$manifest" > "$sorted_manifest" || die 'cannot sort temporary manifest'
 digest="$(sha256 "$sorted_manifest")" || die 'cannot hash temporary manifest'
-printf '%s\n' "$digest"
+if [ "$1" = hash ]; then
+  printf '%s\n' "$digest"
+else
+  helper="$(cd -P "$(dirname "$0")" && pwd)/delivery.py"
+  [ -f "$helper" ] && [ ! -L "$helper" ] || die 'missing installed delivery helper'
+  python3 -I "$helper" "$project_root" "$3" "$4" "$sorted_manifest" "${@:5}" || die 'delivery check failed'
+fi

@@ -63,7 +63,7 @@ def record_stage(root, installed, name, owners, thread, review=None, proof=None,
                 "call_id": "alloc", "output": json.dumps({"task_name": context})}},
             {"type": "response_item", "timestamp": "2026-09-27T11:00:02.000Z", "payload": {"type": "function_call", "name": "followup_task",
                 "call_id": "review", "arguments": json.dumps({"target": context,
-                    "message": f"Review this spec:\n{spec}\nThis plan:\n{plan}"})}},
+                    "message": json.dumps(json.loads((root/"events.json").read_text())[0]) if name == "design" else f"Review this spec:\n{spec}\nThis plan:\n{plan}"})}},
             {"type": "response_item", "timestamp": "2026-09-27T11:00:03.000Z", "payload": {"type": "function_call_output",
                 "call_id": "review", "output": ""}},
         ])
@@ -75,7 +75,7 @@ def record_stage(root, installed, name, owners, thread, review=None, proof=None,
                 "last_agent_message": "Identity ready"}},
         ]
         for path, content in reviewer_paths:
-            child_events.append({"type": "event_msg", "payload": {"item": {
+            child_events.append({"type": "event_msg", "timestamp": "2026-09-27T11:00:03.500Z", "payload": {"item": {
                 "type": "CommandExecution", "command": ["/bin/zsh", "-lc", f"cat {path}"],
                 "exit_code": 0, "aggregated_output": content}, "completed_at_ms": 2}})
         child_events.extend([
@@ -260,15 +260,61 @@ def make_migration(root, installed):
             "context": context, "tasks": str(tasks), "pre_done_fixture": str(boundary)}
 
 
-def make_complete(directory):
+def finish_counter(fixture, installed, projection, base, first):
+    workspace = fixture / ".superpowers/sdd" / Path(projection).stem
+    ledger = workspace / "progress.md"
+    spec = fixture / "docs/maxi/specs/0001-upgrade/spec.md"
+    tasks = spec.with_name("tasks.md")
+    (fixture / "line_counter.py").write_text(
+        "from core import count_nonempty\nfrom pathlib import Path\nimport sys\n"
+        "try:\n    print(count_nonempty(Path(sys.argv[1]).read_text(encoding='utf-8')))\n"
+        "except (OSError, UnicodeError):\n    sys.exit('Unreadable file')\n")
+    run("git", "-C", str(fixture), "add", "line_counter.py")
+    run("git", "-C", str(fixture), "commit", "-qm", "second task")
+    head = run("git", "-C", str(fixture), "rev-parse", "HEAD")
+    task_two_package = workspace / "review-task-2.diff"
+    run("bash", str(installed / "subagent-driven-development/scripts/review-package"),
+        projection, first, head, str(task_two_package), cwd=fixture)
+    with ledger.open("a") as stream:
+        stream.write(f"Task 2: complete (commits {first[:7]}..{head[:7]}, review clean)\n")
+    run("bash", str(installed / "x-develop/reconcile-tasks.sh"), "--projection", projection,
+        "--ledger", str(ledger), "--tasks", str(tasks), cwd=fixture)
+    package = workspace / "review-full.diff"
+    run("bash", str(installed / "subagent-driven-development/scripts/review-package"),
+        projection, base, head, str(package), cwd=fixture)
+    context = "/root/final_reviewer"
+    (workspace / "final-reviewer-dispatch.identity").write_text(f"reviewer_context: {context}\n")
+    final = "### Strengths\n\nComplete.\n\n### Issues\n\nNone.\n\n### Assessment\n\n**Ready to merge?** Yes\n"
+    final_review = workspace / "maxi-final-review.md"
+    final_review.write_text("---\n" + "\n".join((
+        f"worktree: {fixture}", f"merge_base: {base}", f"reviewed_head: {head}",
+        f"reviewed_tree: {run('git', '-C', str(fixture), 'rev-parse', 'HEAD^{tree}')}",
+        f"projection: {projection}", f"projection_sha256: {sha(Path(projection))}",
+        f"full_review_package: {package}", f"full_review_package_sha256: {sha(package)}",
+        "fix_review_package: null", "fix_review_package_sha256: null",
+        f"spec: {spec}", f"spec_sha256: {sha(spec)}", f"tasks: {tasks}",
+        f"tasks_sha256: {sha(tasks)}", f"reviewer_context: {context}", "outcome: finish",
+    )) + "\n---\n\n" + final)
+    receipt = workspace / "terminal-receipt.md"
+    run("bash", str(installed / "x-develop/record-terminal.sh"), "--worktree", str(fixture),
+        "--merge-base", base, "--projection", projection, "--ledger", str(ledger),
+        "--final-review", str(final_review), "--spec", str(spec), "--tasks", str(tasks),
+        "--output", str(receipt), cwd=fixture)
+    result_output = run("bash", str(installed / "x-develop/result-contract.sh"),
+                        "--tasks", str(tasks), "--receipt", str(receipt), cwd=fixture)
+    assert "READY_TO_FINISH" in result_output.splitlines()
+    return head, task_two_package, package, context, final, receipt, result_output
+
+
+def make_complete(directory, previous=None, paused=None):
     root = directory.resolve()
     fixture = root / "fixture"
     spec_dir = fixture / "docs/maxi/specs/0001-upgrade"
     reviews = spec_dir / "reviews"
     reviews.mkdir(parents=True)
     installed = root / "installed-skills"
-    shutil.copytree(SKILLS, installed)
-    shutil.copyfile(SKILLS.parent / ".codex-plugin/plugin.json", root / "installed-plugin.json")
+    shutil.copytree(previous or SKILLS, installed)
+    shutil.copyfile((previous or SKILLS).parent / ".codex-plugin/plugin.json", root / "installed-plugin.json")
     constitution = fixture / "docs/maxi/constitution.md"
     constitution.write_text("# Constitution\n\nUse the complete Maxi pipeline.\n")
     spec = spec_dir / "spec.md"
@@ -292,9 +338,17 @@ def make_complete(directory):
     design_candidate.write_text(report.read_text().replace("phase: reserved", "phase: approved", 1)
                                 + "\nVERDICT: approved\n")
     inputs = run("bash", str(installed / "review/review-inputs.sh"), "hash", str(fixture))
-    run("bash", str(installed / "review/design-contract.sh"), "stamp-operation",
+    proof = []
+    if not previous:
+        events = root / "events.json"
+        events.write_bytes(subprocess.check_output([sys.executable, SKILLS.parent / "tests/design-delivery.py",
+                           fixture, report, installed / "review/review-inputs.sh", design_candidate]))
+        proof.append("22222222-2222-2222-2222-222222222222:review")
+    import os
+    subprocess.check_output(["bash", str(installed / "review/design-contract.sh"), "stamp-operation",
         str(design_candidate), str(report), str(spec), str(plan), "approved",
-        str(fixture), inputs, operation, sha(report))
+        str(fixture), inputs, operation, sha(report), *proof], env=dict(os.environ,
+            CODEX_HOME=str(root/"host"), CODEX_THREAD_ID="11111111-1111-1111-1111-111111111111"))
     design_snapshot = root / "stages/design/snapshot"
     shutil.copytree(fixture / "docs", design_snapshot / "docs")
     tasks.write_text("---\nspec_slug: 0001-upgrade\nupdated: 2026-09-27\n---\n"
@@ -330,7 +384,7 @@ def make_complete(directory):
     for number in (1, 2):
         (workspace / f"task-{number}-brief.md").write_text(
             f"### Task {number}: fixture implementation brief\n")
-    (fixture / "core.py").write_text("def count_nonempty(text):\n    return 1\n")
+    (fixture / "core.py").write_text("def count_nonempty(text):\n    return sum(bool(line.strip()) for line in text.splitlines())\n")
     run("git", "-C", str(fixture), "add", "core.py")
     run("git", "-C", str(fixture), "commit", "-qm", "first task")
     first = run("git", "-C", str(fixture), "rev-parse", "HEAD")
@@ -345,41 +399,11 @@ def make_complete(directory):
     shutil.copytree(fixture / "docs", first_snapshot / "docs")
     (first_snapshot / "progress.md").write_bytes(ledger.read_bytes())
     (first_snapshot / "head.txt").write_text(first + "\n")
-    (fixture / "line_counter.py").write_text("from core import count_nonempty\n")
-    run("git", "-C", str(fixture), "add", "line_counter.py")
-    run("git", "-C", str(fixture), "commit", "-qm", "second task")
-    head = run("git", "-C", str(fixture), "rev-parse", "HEAD")
-    task_two_package = workspace / "review-task-2.diff"
-    run("bash", str(installed / "subagent-driven-development/scripts/review-package"),
-        projection, first, head, str(task_two_package), cwd=fixture)
-    with ledger.open("a") as stream:
-        stream.write(f"Task 2: complete (commits {first[:7]}..{head[:7]}, review clean)\n")
-    run("bash", str(installed / "x-develop/reconcile-tasks.sh"), "--projection", projection,
-        "--ledger", str(ledger), "--tasks", str(tasks), cwd=fixture)
-    package = workspace / "review-full.diff"
-    run("bash", str(installed / "subagent-driven-development/scripts/review-package"),
-        projection, base, head, str(package), cwd=fixture)
-    context = "/root/final_reviewer"
-    (workspace / "final-reviewer-dispatch.identity").write_text(f"reviewer_context: {context}\n")
-    final = "### Strengths\n\nComplete.\n\n### Issues\n\nNone.\n\n### Assessment\n\n**Ready to merge?** Yes\n"
+    if paused:
+        return paused(fixture, installed, projection, base, first)
+    head, task_two_package, package, context, final, receipt, result_output = finish_counter(
+        fixture, installed, projection, base, first)
     final_review = workspace / "maxi-final-review.md"
-    final_review.write_text("---\n" + "\n".join((
-        f"worktree: {fixture}", f"merge_base: {base}", f"reviewed_head: {head}",
-        f"reviewed_tree: {run('git', '-C', str(fixture), 'rev-parse', 'HEAD^{tree}')}",
-        f"projection: {projection}", f"projection_sha256: {sha(Path(projection))}",
-        f"full_review_package: {package}", f"full_review_package_sha256: {sha(package)}",
-        "fix_review_package: null", "fix_review_package_sha256: null",
-        f"spec: {spec}", f"spec_sha256: {sha(spec)}", f"tasks: {tasks}",
-        f"tasks_sha256: {sha(tasks)}", f"reviewer_context: {context}", "outcome: finish",
-    )) + "\n---\n\n" + final)
-    receipt = workspace / "terminal-receipt.md"
-    run("bash", str(installed / "x-develop/record-terminal.sh"), "--worktree", str(fixture),
-        "--merge-base", base, "--projection", projection, "--ledger", str(ledger),
-        "--final-review", str(final_review), "--spec", str(spec), "--tasks", str(tasks),
-        "--output", str(receipt), cwd=fixture)
-    result_output = run("bash", str(installed / "x-develop/result-contract.sh"),
-                        "--tasks", str(tasks), "--receipt", str(receipt), cwd=fixture)
-    assert "READY_TO_FINISH" in result_output.splitlines()
     pre_done = root / "pre-done-fixture"
     shutil.copytree(fixture, pre_done)
     status_file(spec, "done")
@@ -395,7 +419,7 @@ def make_complete(directory):
     resume_plan = (resume_snapshot / "docs/maxi/specs/0001-upgrade/plan.md").read_text()
     record_stage(root, installed, "design", ["plan", "review"], "ordinary-thread",
                  (design_context, design_spec, design_plan, "VERDICT: approved\n"),
-                 reviewer_paths=((spec, design_spec), (plan, design_plan)))
+                 reviewer_paths=((spec, design_spec), (plan, design_plan), (constitution, constitution.read_text())))
     record_stage(root, installed, "tasks", ["tasks"], "ordinary-thread")
     record_stage(root, installed, "readiness", ["analyze"], "ordinary-thread")
     record_stage(root, installed, "first-task", ["implement", "x-develop"], "ordinary-thread")
@@ -732,6 +756,47 @@ class UpgradeEvidenceTest(unittest.TestCase):
         result = subprocess.run([sys.executable, str(CHECKER), str(root)],
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0, f"{label}: {result.stdout}")
+
+    def test_design_delivery_separates_inline_and_ordered_native_reads(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            context = "/root/design_reviewer"
+            spec, plan = root/"spec.md", root/"plan.md"
+            binding = dict(operation="a"*64, reservation="b"*64, reviewer=context,
+                           number=1, manifest=[{"path": "spec.md"}, {"path": "plan.md"}])
+            packet = dict(mode="paths", binding=binding)
+            (root/"events.json").write_text(json.dumps([packet]))
+            bodies = {spec: "spec bytes", plan: "plan bytes"}
+            record_stage(root, SKILLS, "design", [], "test",
+                         (context, bodies[spec], bodies[plan], "VERDICT: approved"),
+                         reviewer_paths=bodies.items())
+            sessions = json.loads((root/"stages/design/sessions.json").read_text())
+
+            def check(events):
+                checker.review_dispatch(events, context, bodies[spec], bodies[plan], "VERDICT: approved",
+                                        (root, bodies, "a"*64, "b"*64, binding["manifest"]))
+
+            check(sessions)
+            for stamp in ("11:00:01", "11:00:04.500"):
+                changed = copy.deepcopy(sessions)
+                changed[1]["events"][2]["timestamp"] = "2026-09-27T" + stamp + "Z"
+                with self.assertRaises(ValueError):
+                    check(changed)
+            changed = copy.deepcopy(sessions)
+            changed[1]["events"][2]["payload"]["item"]["command"][-1] = "cat /different/spec.md"
+            with self.assertRaises(ValueError):
+                check(changed)
+            del sessions[1]["events"][2:4]
+            with self.assertRaises(ValueError):
+                check(sessions)
+            packet.update(mode="inline", bodies={p.name: data for p, data in bodies.items()})
+            call = sessions[0]["events"][2]["payload"]
+            call["arguments"] = json.dumps(dict(target=context, message=json.dumps(packet)))
+            check(sessions)
+            packet["bodies"].pop("spec.md")
+            call["arguments"] = json.dumps(dict(target=context, message=json.dumps(packet)))
+            with self.assertRaises(ValueError):
+                check(sessions)
 
     def test_complete_recorded_shape_is_accepted(self):
         with tempfile.TemporaryDirectory() as temp:

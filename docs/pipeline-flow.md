@@ -101,7 +101,7 @@ flowchart TD
 - Antigravity uses `.antigravity-plugin/plugin.json` and native skill discovery without a session-start hook. The `using-maxi` description requests a conversation-start project check; its body activates the pipeline only when `docs/maxi/` exists. An explicit Maxi command retains its own prerequisites. No root rule or per-model-call hook is added.
 
 - Maxi operations bind delegated skills and helpers to the loaded owner's physical installed snapshot through [resolve-skill.sh](../skills/using-maxi/resolve-skill.sh); missing bundled instructions stop the handoff. Codex SDD loads [codex-waiting.md](../skills/x-develop/codex-waiting.md): event waits respect platform and communication limits, while silent-child reconciliation uses five-minute elapsed intervals. An unchanged timeout continues the wait without fresh inspection. These runtime adaptations preserve the existing phase and review gates. Helper lookup skips sibling instructions. `implement`, `x-develop` and SDD share one controller that directly dispatches workers and independent reviewers.
-- The imported superpowers v7.0.0 inventory has 15 upstream skills alongside 19 Maxi-native skills. Its Native mode does not provide a Maxi implementation receipt; `/maxi:implement` still delegates execution to upstream SDD.
+- The imported superpowers v7.1.0 inventory has 15 upstream skills alongside 19 Maxi-native skills. Its Native mode does not provide a Maxi implementation receipt; `/maxi:implement` still delegates execution to upstream SDD.
 - `/maxi:constitution` has no status prerequisite — it can run at any time.
 - Every forward phase is mandatory and must run in order — no phase may be skipped.
 - The loaded `using-maxi` skill triggers Git closure for completed local batches and independent external waits. The current chat or explicitly named coordinator owns one decision. After `done`, `implement` delegates to the existing Superpowers finishing skill and reports the Git outcome, exact branch/worktree and batch, evidence, and next action. Outside Maxi, maintenance needs its own explicit bounded authorization and checks. Outcomes are reporting dispositions, not FSM statuses; a partial Maxi spec remains incomplete.
@@ -146,3 +146,8 @@ drafting → specified → clarified → planned → tasked → analyzed → imp
 ```
 
 `parked` is reachable from any active status (via `/maxi:park`) and restores to its prior status (via `/maxi:resume`). `cancelled` is terminal.
+
+
+### Full review delivery in 2.11
+
+Retain full owner coverage. Send one indexed snapshot per reserved pass, inline unless ordered native reads are available before publication. Before stamping, verify the dispatch and verdict directly in the native controller and reviewer journals for that pass. The current adapter supports Codex. Missing proof preserves the reservation, including on resume. Apply the installed SDD branch guard before implementation writes. Verify the Maxi projection before every brief, including cached resumes.

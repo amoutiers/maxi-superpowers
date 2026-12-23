@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -102,6 +103,7 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.copy2(source_module, plugin_dir / "__init__.py")
         shutil.copytree(SKILLS, root / "skills")
 
+        subprocess.run([sys.executable, "-I", root/"skills/using-maxi/package.py"], check=True)
         module = load_plugin(plugin_dir / "__init__.py")
         context = FakeContext()
         module.register(context)

@@ -10,7 +10,7 @@ If you were dispatched as a subagent to execute a specific task, ignore this ski
 # maxi — Spec-Driven Development Pipeline
 
 maxi adds a strict spec-driven pipeline to superpowers. The 19 Maxi-native skills: 13 user-facing, 2 internal, 1 session, and 3 migration skills.
-Superpowers v7.0.0 contributes 15 vendored skills. Its imported Native mode does not replace Maxi's SDD execution and completion contract.
+Superpowers v7.1.0 contributes 15 vendored skills. Its imported Native mode does not replace Maxi's SDD execution and completion contract.
 
 ## Conversation-start project check
 
@@ -70,3 +70,8 @@ After the normal Maxi gates, `implement` persists `done` before invoking `/maxi:
 - Never hand-edit `status:` frontmatter.
 - ADRs are append-only after their creating spec closes. An agent-proposed, explicitly approved `x-adr` amendment is permitted while its linked spec is active with a matching `design_cycle`, including after a rollback from `done`.
 - Load [reference.md](reference.md) on demand for the complete design-review, readiness, ADR, brownfield, and SDD projection/final-review contracts.
+
+
+### Full review delivery in 2.11
+
+Retain full owner coverage. Send one indexed snapshot per reserved pass, inline unless ordered native reads are available before publication. Before stamping, verify the dispatch and verdict directly in the native controller and reviewer journals for that pass. The current adapter supports Codex. Missing proof preserves the reservation, including on resume. Apply the installed SDD branch guard before implementation writes. Verify the Maxi projection before every brief, including cached resumes.

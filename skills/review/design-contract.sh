@@ -207,6 +207,7 @@ reserve() {
   else
     [ "$expected" = absent ] || die 'missing operation continuity'
   fi
+  bash "$REVIEW_INPUTS" index "$PROJECT_ROOT" "$SPEC" "$PLAN" >/dev/null || die 'invalid decision index'
   OP_ID="$id"; OP_REQUEST="$request"; OP_MODE="$mode"; OP_PHASE=reserved; OP_PASSES="$passes"; OP_REVIEWER="$reviewer"
   OP_SPEC="$(sha_file "$SPEC")"; OP_PLAN="$(sha_file "$PLAN")"; OP_INPUTS="$CURRENT_INPUTS"
   new_output
@@ -254,6 +255,7 @@ stamp_operation() {
     /[^[:space:]]/ { last=$0 }
     END { exit !(count==1 && !bad && last=="VERDICT: " verdict) }
   ' || die 'candidate must contain one exact terminal reviewer verdict'
+  bash "$REVIEW_INPUTS" proof "$PROJECT_ROOT" "$SPEC" "$PLAN" "$DESTINATION" "$CANDIDATE" "${10}" || die 'missing or invalid per-pass evidence'
   stamp_body "$candidate" "$report" "$spec" "$plan" "$verdict" "$root" "$inputs" "$expected" "$candidate_hash"
   if [ "$verdict" = approved ]; then verify "$report" "$spec" "$plan" "$root"; fi
 }
@@ -333,7 +335,7 @@ case "${1:-}" in
   verify) [ "$#" -eq 5 ] || die 'usage: design-contract.sh verify REVIEW SPEC PLAN PROJECT_ROOT'; shift; verify "$@" ;;
   reserve) [ "$#" -eq 10 ] || die 'usage: reserve REVIEW SPEC PLAN ROOT OPERATION_ID REQUEST_SHA MODE REVIEWER EXPECTED_REPORT_SHA'; shift; reserve "$@" ;;
   operation) [ "$#" -eq 6 ] || die 'usage: operation REVIEW SPEC PLAN ROOT OPERATION_ID'; shift; operation "$@" ;;
-  stamp-operation) [ "$#" -eq 10 ] || die 'usage: stamp-operation CANDIDATE REVIEW SPEC PLAN VERDICT ROOT ORIGINAL_INPUTS OPERATION_ID EXPECTED_REPORT_SHA'; shift; stamp_operation "$@" ;;
+  stamp-operation) [ "$#" -eq 11 ] || die 'usage: stamp-operation CANDIDATE REVIEW SPEC PLAN VERDICT ROOT ORIGINAL_INPUTS OPERATION_ID EXPECTED_REPORT_SHA DELIVERY_LOCATOR'; shift; stamp_operation "$@" ;;
   stop-operation) [ "$#" -eq 7 ] || die 'usage: stop-operation REVIEW SPEC PLAN ROOT OPERATION_ID EXPECTED_REPORT_SHA'; shift; stop_operation "$@" ;;
   *) die 'expected stamp, verify, reserve, operation, stamp-operation or stop-operation' ;;
 esac

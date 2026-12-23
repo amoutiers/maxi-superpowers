@@ -36,7 +36,7 @@ A spec-driven development plugin for Claude Code, Antigravity, Codex App, Codex 
 
 Gemini and Kimi are declarative surfaces. Their manifests cannot inspect the current working directory before loading `GEMINI.md` or `using-maxi`, so the bootstrap may load outside projects containing `docs/maxi/`. Executable adapters remain gated.
 
-The [v7.0.0 local qualification report](docs/superpowers/qualification/2026-10-17-superpowers-7-adaptation.md) separates actual installed Codex behavior, Antigravity CLI discovery probes, deterministic adapter checks and remaining native host limits.
+The [October 2026 local qualification report](docs/superpowers/qualification/2026-10-17-superpowers-7-adaptation.md) separates actual installed Codex behavior, Antigravity CLI discovery probes, deterministic adapter checks and remaining native host limits.
 
 Hermes keeps its injected context below 10,000 characters by asking its native loader for `skill_view("maxi:using-maxi")` and including only the Hermes tool mapping. Hermes has no post-compaction hook; if a long session compacts away the first-turn bootstrap, start a fresh session.
 
@@ -241,7 +241,7 @@ Skipping or reversing a status is blocked by the skill that owns each transition
 
 ## Vendored Superpowers Skills
 
-maxi-superpowers vendors [superpowers v7.0.0](https://github.com/obra/superpowers) via git subtree: 15 upstream skills alongside 19 Maxi-native skills. All upstream skills are available as `maxi:<skill>` (e.g., `/maxi:brainstorming`, `/maxi:writing-plans`, `/maxi:diagnosing-superpowers`). The pipeline delegates to them where its contracts require it. Imported Native mode is not a Maxi completion path; Maxi implementation continues to use SDD.
+maxi-superpowers vendors [superpowers v7.1.0](https://github.com/obra/superpowers) via git subtree: 15 upstream skills alongside 19 Maxi-native skills. All upstream skills are available as `maxi:<skill>` (e.g., `/maxi:brainstorming`, `/maxi:writing-plans`, `/maxi:diagnosing-superpowers`). The pipeline delegates to them where its contracts require it. Imported Native mode is not a Maxi completion path; Maxi implementation continues to use SDD.
 
 ## Onboarding an existing project
 

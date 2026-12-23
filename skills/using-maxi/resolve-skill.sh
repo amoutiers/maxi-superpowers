@@ -17,6 +17,11 @@ skills_root="${owner_dir%/*}"
 target="$skills_root/$name/SKILL.md"
 [ -f "$target" ] && [ -r "$target" ] && [ ! -L "$target" ] || die "bundled skill unavailable: $name"
 [ "$(cd -P "$skills_root/$name" && pwd)" = "$skills_root/$name" ] || die 'skill directory leaves its snapshot'
+if [ "$#" -eq 2 ]; then
+  verifier="$skills_root/using-maxi/package.py"
+  [ -f "$verifier" ] && [ ! -L "$verifier" ] || die 'missing installed package verifier'
+  python3 -I "$verifier" || die 'invalid installed dependencies'
+fi
 if [ "$#" -eq 3 ]; then
   case "${owner_dir##*/}/$name/$3" in
     tasks/review/design-contract.sh|implement/analyze/readiness-contract.sh|specify/review/design-operation.md) ;;

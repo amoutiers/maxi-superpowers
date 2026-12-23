@@ -9,6 +9,7 @@ import subprocess
 import sys
 import shutil
 import shlex
+import tempfile
 
 
 STAGES = ("design", "tasks", "readiness", "first-task", "resume", "migration")
@@ -58,7 +59,7 @@ def installed_read(sessions, installed, owner):
         raise ValueError(f"missing byte-exact installed owner read: {owner}")
 
 
-def native_reads(sessions, context, paths):
+def native_reads(sessions, context, paths, window=None):
     """The reviewer must have received every exact artifact in command output."""
     outputs = []
     for session in sessions:
@@ -70,7 +71,24 @@ def native_reads(sessions, context, paths):
             if (event.get("type") != "event_msg" or payload.get("completed_at_ms") is None or
                     item.get("type") != "CommandExecution" or item.get("exit_code") != 0):
                 continue
+            if window:
+                start, end = window
+                stamp = datetime.fromisoformat(event.get("timestamp", "").replace("Z", "+00:00"))
+                if not start < stamp < end or item.get("truncated", False):
+                    continue
+                command = item.get("command", [])
+                if len(command) != 3 or command[1] not in ("-c", "-lc"):
+                    continue
+                words = shlex.split(command[2])
+                for path, body in paths.items():
+                    value = item.get("aggregated_output")
+                    if words == ["cat", str(path)] and isinstance(value, str) and body in (None, value):
+                        outputs.append((path, value))
+                continue
             outputs.append(item.get("aggregated_output", ""))
+    if window:
+        require(len(outputs) == len(paths) and set(dict(outputs)) == set(paths), "missing ordered native reads")
+        return dict(outputs)
     require(all(any(value in output for output in outputs) for value in paths.values()),
             "reviewer did not receive complete exact artifact bytes")
 
@@ -257,7 +275,47 @@ def check_lookup(sessions, body):
                         "helper lookup loaded sibling instructions")
 
 
-def review_dispatch(sessions, context, spec, plan, final):
+def previous_delivery(report, output, packet, sessions, context, window, fixture, helper, spec_name):
+    """Recover the first reservation from the byte-framed rejection, never from corrected files."""
+    marker = re.search(rb"\n<!-- maxi-design-history-v1 bytes: ([0-9]+) -->\n", report)
+    require(marker is not None, "missing first pass history")
+    end = marker.end() + int(marker[1])
+    require(report[end:].startswith(b"\n<!-- /maxi-design-history-v1 -->\n"), "invalid history length")
+    previous = report[marker.end():end]
+    suffix = b"\n" + output.encode()
+    require(previous.endswith(suffix) and output.strip().endswith("VERDICT: rejected"), "wrong first verdict")
+    candidate = previous.split(b"---\n", 2)[2][:-len(suffix)]
+    fields = dict(line.split(": ", 1) for line in candidate.decode().splitlines()[2:11])
+    binding = packet["binding"]
+    reserved = candidate.replace(b"phase: rejected", b"phase: reserved", 1)
+    require(fields["phase"] == "rejected" and fields["passes"] == "1" and
+            fields["operation_id"] == binding["operation"] and fields["reviewer"] == context and
+            hashlib.sha256(reserved).hexdigest() == binding["reservation"], "wrong first reservation")
+    names = [row["path"] for row in binding["manifest"]]
+    plan_name = str(Path(spec_name).with_name("plan.md"))
+    fixed = {spec_name, plan_name, "docs/maxi/constitution.md"}
+    require(fixed <= set(names) and all(re.fullmatch(r"docs/maxi/adr/[^/]+[.]md", n)
+                                       for n in set(names) - fixed), "invalid historical paths")
+    if packet["mode"] == "paths":
+        reads = native_reads(sessions, context, {fixture/n: None for n in names}, window)
+        bodies = {n: reads[fixture/n] for n in names}
+    else:
+        bodies = packet["bodies"]
+        require(set(bodies) == set(names), "incomplete historical delivery")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        for name, value in bodies.items():
+            path = root/name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(value.encode())
+        index = json.loads(subprocess.check_output(["bash", helper, "index", root, root/spec_name, root/plan_name]))
+        decisions = subprocess.check_output(["bash", helper, "hash", root], text=True).strip()
+        require(index == binding["manifest"] and decisions == fields["inputs_sha256"] and
+                digest(root/spec_name) == fields["spec_sha256"] and digest(root/plan_name) == fields["plan_sha256"],
+                "historical manifest differs from reserved inputs")
+
+
+def review_dispatch(sessions, context, spec, plan, final, delivery=None):
     if not re.fullmatch(r"/root(?:/[a-z][a-z0-9_]{0,127})+", context):
         raise ValueError("invalid reviewer context")
     issued = issued_children(sessions)
@@ -284,7 +342,7 @@ def review_dispatch(sessions, context, spec, plan, final):
                 message = arguments.get("message", "")
                 if (state not in {"allocated", "dispatched"} or
                         not isinstance(message, str) or not message or
-                        (not message.startswith("gAAAA") and
+                        (delivery is None and not message.startswith("gAAAA") and
                          (spec not in message or plan not in message))):
                     raise ValueError("reviewer follow-up identity or context mismatch")
                 followups.append(call_id)
@@ -308,6 +366,7 @@ def review_dispatch(sessions, context, spec, plan, final):
     if len(children) != 1:
         raise ValueError("missing independent reviewer session")
     completed = {}
+    verdict_times = {}
     terminal = []
     for event in children[0].get("events", []):
         if event.get("type") != "event_msg":
@@ -316,6 +375,8 @@ def review_dispatch(sessions, context, spec, plan, final):
         item = payload.get("item", {})
         if (payload.get("type") == "item_completed" and payload.get("completed_at_ms") is not None and
                 item.get("type") == "AgentMessage" and item.get("phase") == "final_answer"):
+            require(payload.get("turn_id") not in completed, "duplicate native verdict")
+            verdict_times[payload.get("turn_id")] = event.get("timestamp")
             completed[payload.get("turn_id")] = "".join(part.get("text", "") for part in item.get("content", [])
                                                          if part.get("type") == "Text")
         elif payload.get("type") == "task_complete":
@@ -345,6 +406,33 @@ def review_dispatch(sessions, context, spec, plan, final):
                            for start, end in zip(followup_times, followup_times[1:])) or
             not any(stamp > followup_times[-1] for _, stamp in reviews)):
         raise ValueError("reviewer terminal preceded its follow-up")
+    if delivery is not None:
+        require(len(followups) == len(reviews), "ambiguous pass boundaries")
+        if len(delivery) > 5:
+            require(f"passes: {len(reviews)}".encode() == delivery[5].split(b"---\n", 2)[2].splitlines()[6],
+                    "missing native design pass")
+        for number, (call, start, (_, end)) in enumerate(zip(followups, followup_times, reviews), 1):
+            turn = terminal[len(terminal) - len(reviews) + number - 1][0]
+            verdict = native_time(verdict_times[turn])
+            require(start < verdict <= end, "verdict outside dispatch window")
+            packet = json.loads(calls[call][1]["message"])
+            binding = packet.get("binding", {})
+            require(binding.get("reviewer") == context and binding.get("number") == number and
+                    binding.get("operation") == delivery[2] and
+                    re.fullmatch("[a-f0-9]{64}", binding.get("reservation", "")),
+                    "wrong design operation, reviewer or pass")
+            require(packet.get("mode") in ("paths", "inline"), "unknown delivery")
+            if number < len(reviews):
+                previous_delivery(delivery[5], reviews[number-1][0], packet, sessions, context,
+                                  (start, verdict), delivery[0], delivery[6], delivery[7])
+                continue
+            require(binding["reservation"] == delivery[3] and binding.get("manifest") == delivery[4],
+                    "wrong original design manifest or reservation")
+            if packet["mode"] == "inline":
+                require(packet.get("bodies") == {str(p.relative_to(delivery[0])): body
+                        for p, body in delivery[1].items()}, "incomplete inline delivery")
+            else:
+                native_reads(sessions, context, delivery[1], (start, verdict))
     return [message for message, _ in reviews]
 
 
@@ -747,7 +835,7 @@ def check(directory):
     design_spec = status(design, "planned", {})
     require(not (design_spec / "tasks.md").exists(), "task extraction preceded design approval")
     verified_design(design, installed)
-    design_report = (design_spec / "reviews/design-review.md").read_text()
+    design_report = (design_spec / "reviews/design-review.md").read_bytes().decode()
     design_final = reviewer_terminal(stages["design"]["sessions"], evidence["design_context"])
     operations = re.findall(r"<!-- maxi-design-operation-v1\n(.*?)\n-->",
                             design_report, flags=re.S)
@@ -755,14 +843,19 @@ def check(directory):
             operations[0].count("reviewer: " + evidence["design_context"] + "\n") == 1 and
             design_final in design_report and design_final.strip().endswith("VERDICT: approved"),
             "managed design reviewer or verdict is missing")
+    required = [design_spec/"spec.md", design_spec/"plan.md", design/"docs/maxi/constitution.md"]
+    required.extend(p for p in (design/"docs/maxi/adr").glob("*.md") if p.name != "README.md")
+    require(design_report.endswith("\n" + design_final), "native verdict differs from published bytes")
+    reserved = design_report.split("---\n", 2)[2][:-len(design_final)-1].replace(
+        "phase: approved", "phase: reserved", 1)
+    index = json.loads(subprocess.check_output(["bash", installed/"review/review-inputs.sh", "index",
+                      design, design_spec/"spec.md", design_spec/"plan.md"]))
     review_dispatch(stages["design"]["sessions"], evidence["design_context"],
                     (design_spec / "spec.md").read_text(), (design_spec / "plan.md").read_text(),
-                    design_final)
-    reviewer_reads(stages["design"]["sessions"], evidence["design_context"],
-                   fixture / "docs/maxi/specs/0001-upgrade/spec.md",
-                   fixture / "docs/maxi/specs/0001-upgrade/plan.md",
-                   (design_spec / "spec.md").read_text(),
-                   (design_spec / "plan.md").read_text())
+                    design_final, (fixture, {fixture/p.relative_to(design): p.read_bytes().decode()
+                                             for p in required}, operations[0].splitlines()[0].split(": ")[1],
+                                   hashlib.sha256(reserved.encode()).hexdigest(), index, design_report.encode(),
+                                   installed/"review/review-inputs.sh", str((design_spec/"spec.md").relative_to(design))))
     status(stages["tasks"]["snapshot"], "tasked", {1: " ", 2: " "})
     readiness = stages["readiness"]["snapshot"]
     status(readiness, "analyzed", {1: " ", 2: " "})

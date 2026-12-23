@@ -60,6 +60,8 @@ or an arbitrary ledger.
 ## Execute through upstream SDD
 
 Change directory to the bound physical Git worktree before every upstream SDD helper call. Pass the printed canonical absolute projection path verbatim to every upstream SDD helper.
+Resolve every conditional SDD reference and sibling script (including sdd-repo) from that same physical engine. Require regular non-symlink dependencies. Before each task-brief call and dispatch run project-tasks.sh with the original arguments and `--verify-only`. Reject missing or changed projections even with cached briefs. Preserve the ignored workspace through finishing. A receipt with a different review-package format requires the matching installation or fresh final review before completion.
+
 Before dispatch, run upstream `sdd-workspace` with that projection and require its returned path to equal the bound `.superpowers/sdd/<projection stem without .md>` directory. `project-tasks.sh` validates the upstream `plan-path` owner before projection reuse or publication; `--verify-only` leaves a missing legacy marker untouched.
 
 - Reconcile the current ledger before every new or resumed dispatch, clearing stale checks for selected tasks without a current completion. Preserve checks for tasks excluded by valid predecessor completion or initially pre-checked outside the selection.

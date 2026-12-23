@@ -22,7 +22,7 @@ run_check() {
   local script="$1"
   local label="$2"
   echo "=== $label ==="
-  if bash "$script"; then
+  if "${3:-bash}" "$script"; then
     echo "--- PASS: $label"
   else
     echo "--- FAIL: $label" >&2
@@ -64,6 +64,7 @@ run_check "$TESTS_DIR/check-pi-extension.sh"        "Pi extension validation"
 run_check "$TESTS_DIR/check-integration-harness.sh"  "Integration harness validation"
 run_check "$TESTS_DIR/integration/test-codex-timeout.sh" "Codex timeout regression"
 run_check "$TESTS_DIR/check-doc-consistency-skill.sh" "doc-consistency skill validation"
+run_check "$TESTS_DIR/integration/upgrade-cases/test-switch.py" "Offline 2.10 upgrade and rollback" python3
 run_check "$TESTS_DIR/check-release-skill.sh"     "Release skill validation"
 run_check "$TESTS_DIR/check-skill-count.sh"          "Skill count doc consistency"
 run_check "$TESTS_DIR/check-status-consistency.sh"   "Status list consistency"

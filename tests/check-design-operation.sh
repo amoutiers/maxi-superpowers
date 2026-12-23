@@ -2,11 +2,20 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/tests/lib/test-helpers.sh"
+python3 "$ROOT/tests/check-review-index.py"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-fixture="$(cd "$tmp" && pwd -P)"
+tmp="$(cd "$tmp" && pwd -P)"
+fixture="$tmp/project"
+export CODEX_HOME="$tmp/host" CODEX_THREAD_ID=11111111-1111-1111-1111-111111111111
+child=22222222-2222-2222-2222-222222222222
+trace="$CODEX_HOME/sessions/rollout-test-$child.jsonl"
+parent="$CODEX_HOME/sessions/rollout-test-$CODEX_THREAD_ID.jsonl"
+locator="$child:review"
 dir="$fixture/docs/maxi/specs/0001-operation"
 mkdir -p "$dir/reviews" "$fixture/docs/maxi/adr"
+printf '%s\n' '---' 'status: superseded' 'superseded_by: 0002' '---' 'Old prose' > "$fixture/docs/maxi/adr/0001-old.md"
+printf '%s\n' '---' 'status: accepted' 'supersedes: 0001' '---' > "$fixture/docs/maxi/adr/0002-new.md"
 printf '# Constitution\n' > "$fixture/docs/maxi/constitution.md"
 printf '# Spec\n' > "$dir/spec.md"
 printf '# Plan\n' > "$dir/plan.md"
@@ -14,10 +23,10 @@ spec="$dir/spec.md"; plan="$dir/plan.md"; report="$dir/reviews/design-review.md"
 contract="$ROOT/skills/review/design-contract.sh"
 sha() { shasum -a 256 < "$1" | awk '{print $1}'; }
 op="$(sha "$spec")"; request="$(sha "$plan")"; report_sha=absent
-bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated unavailable "$report_sha"
+bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated /root/reviewer "$report_sha"
 if bash "$contract" verify "$report" "$spec" "$plan" "$fixture" > "$tmp/rejected.out" 2>&1; then exit 1; fi
 before="$(sha "$report")"
-if bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated unavailable "$before" > "$tmp/rejected.out" 2>&1; then exit 1; fi
+if bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated /root/reviewer "$before" > "$tmp/rejected.out" 2>&1; then exit 1; fi
 [ "$before" = "$(sha "$report")" ]
 assert_grep "$report" '^phase: reserved$' 'fresh reservation'
 
@@ -29,15 +38,16 @@ reject() {
   fi
   echo "OK  [$label]"
 }
-reserve() { bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" "${mode:-coordinated}" "${reviewer:-unavailable}" "$(sha "$report")"; }
+reserve() { bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" "${mode:-coordinated}" "${reviewer:-/root/reviewer}" "$(sha "$report")"; }
 operation() { bash "$contract" operation "$report" "$spec" "$plan" "$fixture" "$op"; }
 stop() { bash "$contract" stop-operation "$report" "$spec" "$plan" "$fixture" "$op" "$(sha "$report")"; }
 make_candidate() {
   awk -v verdict="$1" '!changed && $0 == "phase: reserved" { $0="phase: " verdict; changed=1 } {print}' "$report" > "$dir/reviews/.candidate"
   printf '\nFinding: retain this correction evidence.\nVERDICT: %s\n' "$1" >> "$dir/reviews/.candidate"
+  python3 "$ROOT/tests/design-delivery.py" "$fixture" "$report" "$ROOT/skills/review/review-inputs.sh" "$dir/reviews/.candidate" > "$tmp/events"
 }
 publish() {
-  bash "$contract" stamp-operation "$dir/reviews/.candidate" "$report" "$spec" "$plan" "$1" "$fixture" "$inputs" "$op" "${expected:-$(sha "$report")}"
+  bash "$contract" stamp-operation "$dir/reviews/.candidate" "$report" "$spec" "$plan" "$1" "$fixture" "$inputs" "$op" "${expected:-$(sha "$report")}" "$locator"
 }
 inputs="$(bash "$ROOT/skills/review/review-inputs.sh" hash "$fixture")"
 operation
@@ -48,12 +58,26 @@ if reserve > /dev/null 2>&1; then printf 'dispatch\n' >> "$tmp/dispatches"; fi
 assert_grep "$tmp/dispatches" '^1$' 'interrupted reservation cannot redispatch'
 other="$(sha "$fixture/docs/maxi/constitution.md")"
 reject 'operation identity mismatch' bash "$contract" operation "$report" "$spec" "$plan" "$fixture" "$other"
-reject 'active operation cannot be replaced' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$other" "$request" coordinated unavailable "$(sha "$report")"
+reject 'active operation cannot be replaced' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$other" "$request" coordinated /root/reviewer "$(sha "$report")"
 make_candidate rejected
+reject 'controller events cannot replace native journals' bash "$contract" stamp-operation "$dir/reviews/.candidate" "$report" "$spec" "$plan" rejected "$fixture" "$inputs" "$op" "$before" "$tmp/events"
+cp "$trace" "$tmp/first"
+for fault in '.[0].payload.agent_path="other"' '.[1].payload.item.command[2]="cat /alias"' '.[1].timestamp="2026-09-27T11:00:08Z"' '.[1].timestamp="2026-09-27T11:00:02Z"' '.[1].payload.item.truncated=true' '.[1].payload.item.exit_code=1' '.[1].payload.item.aggregated_output="index"' '.[1].payload.turn_id="previous"' '.[0].payload.source.subagent.thread_spawn.parent_thread_id="other"' 'del(.[1])'; do
+  jq -sc "$fault | .[]" "$tmp/first" > "$trace"
+  reject "invalid native proof $fault" publish rejected
+  [ "$(sha "$report")" = "$before" ]
+done
+cp "$tmp/first" "$trace"
+cp "$parent" "$tmp/parent"
+for fault in '.[3].payload.call_id="other"' 'del(.[4])' '.[4].payload.output="failed"' '.[3].payload.arguments="{}"' '. + [.[3]]'; do
+  jq -sc "$fault | .[]" "$tmp/parent" > "$parent"
+  reject "invalid dispatch $fault" publish rejected
+done
+cp "$tmp/parent" "$parent"
 expected="$other"; reject 'stale publication hash' publish rejected; unset expected
 cp "$report" "$tmp/pending"
-for field in spec plan adr; do
-  case "$field" in spec) file="$spec";; plan) file="$plan";; adr) file="$fixture/docs/maxi/adr/0001-new.md";; esac
+for field in spec plan historical adr; do
+  case "$field" in spec) file="$spec";; plan) file="$plan";; historical) file="$fixture/docs/maxi/adr/0001-old.md";; adr) file="$fixture/docs/maxi/adr/0001-new.md";; esac
   [ ! -f "$file" ] || cp "$file" "$tmp/original"
   printf '\nChanged\n' >> "$file"
   reject "edited $field rejects publication" publish rejected
@@ -84,11 +108,21 @@ reject 'second reserved pass cannot dispatch again' reserve
 [ "$before" = "$(sha "$report")" ]
 make_candidate approved
 cp "$dir/reviews/.candidate" "$tmp/complete-candidate"
+mv "$trace" "$tmp/second"
+reject 'missing proof' publish approved
+cp "$tmp/first" "$trace"
+reject 'previous pass proof' publish approved
+mv "$tmp/second" "$trace"
+cp "$parent" "$tmp/inline"
+jq -sc '.[3].payload.arguments |= (fromjson | .message |= (fromjson | .bodies={} | tojson) | tojson) | .[]' "$tmp/inline" > "$parent"
+reject 'index without inline content' publish approved
+mv "$tmp/inline" "$parent"
 # Dropping the framed previous findings must not publish a clean-looking pass two.
 awk 'NR<=12 {print} END {print "VERDICT: approved"}' "$tmp/complete-candidate" > "$dir/reviews/.candidate"
 reject 'candidate cannot discard previous findings' publish approved
 cp "$tmp/complete-candidate" "$dir/reviews/.candidate"
 publish approved
+python3 "$ROOT/tests/check-two-pass.py" "$fixture" "$report" "$ROOT/skills/review/review-inputs.sh"
 bash "$contract" verify "$report" "$spec" "$plan" "$fixture"
 reject 'approved operation cannot consume third pass' reserve
 printf '# Legacy body\n' > "$dir/reviews/.legacy"
@@ -120,7 +154,7 @@ reject 'competing lock fails closed' reserve
 assert_files_equal "$report" "$tmp/snapshot" 'foreign lock and report preserved'
 rmdir "$report.lock"
 ln -s "$report" "$dir/reviews/alias.md"
-reject 'symlink report alias' bash "$contract" reserve "$dir/reviews/alias.md" "$spec" "$plan" "$fixture" "$other" "$request" coordinated unavailable "$(sha "$report")"
+reject 'symlink report alias' bash "$contract" reserve "$dir/reviews/alias.md" "$spec" "$plan" "$fixture" "$other" "$request" coordinated /root/reviewer "$(sha "$report")"
 ln "$spec" "$dir/reviews/.input-alias"
 reject 'candidate input hardlink alias' bash "$contract" stamp-operation "$dir/reviews/.input-alias" "$report" "$spec" "$plan" approved "$fixture" "$inputs" "$op" "$(sha "$report")"
 # Legacy evidence still verifies, but cannot be resumed as a managed operation.
@@ -137,7 +171,7 @@ bash "$contract" verify "$report" "$spec" "$plan" "$fixture"
 # Fresh reservation protects the exact prior legacy bytes, including no final LF.
 mode=coordinated; op="$other"
 cp "$report" "$tmp/snapshot"
-reject 'stale fresh reservation hash' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated unavailable "$request"
+reject 'stale fresh reservation hash' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated /root/reviewer "$request"
 assert_files_equal "$report" "$tmp/snapshot" 'stale fresh reservation preserves bytes'
 [ ! -e "$report.lock" ]
 reserve
@@ -150,13 +184,13 @@ reject 'rejected second pass has no third slot' reserve
 cp "$report" "$tmp/snapshot"
 # Losing the leading block cannot turn framed managed continuity into legacy evidence.
 awk 'NR>19 {print}' "$tmp/snapshot" > "$report"
-reject 'missing leading operation block cannot reset allowance' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$request" "$request" coordinated unavailable "$(sha "$report")"
+reject 'missing leading operation block cannot reset allowance' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$request" "$request" coordinated /root/reviewer "$(sha "$report")"
 cp "$tmp/snapshot" "$report"
 # Frame corruption is rejected without interpreting nested historical operation markers.
 sed 's/maxi-design-history-v1 bytes: [0-9][0-9]*/maxi-design-history-v1 bytes: 1/' "$tmp/snapshot" > "$report"
 cp "$report" "$tmp/malformed"
 reject 'invalid history byte framing' operation
-reject 'malformed continuity cannot be replaced' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$request" "$request" coordinated unavailable "$(sha "$report")"
+reject 'malformed continuity cannot be replaced' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$request" "$request" coordinated /root/reviewer "$(sha "$report")"
 assert_files_equal "$report" "$tmp/malformed" 'malformed continuity preserved'
 mv "$tmp/snapshot" "$report"
 # Unsafe decision inputs prevent even a diagnostic stop from overwriting evidence.
@@ -179,11 +213,11 @@ exec /bin/mv "$@"
 WRAPPER
 chmod +x "$tmp/bin/mv"
 PATH="$tmp/bin:$PATH" MUTATION_READY="$tmp/ready" MUTATION_RELEASE="$tmp/release" \
-  bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated unavailable absent > "$tmp/writer.out" 2>&1 &
+  bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated /root/reviewer absent > "$tmp/writer.out" 2>&1 &
 writer=$!
 for attempt in {1..250}; do [ ! -e "$tmp/ready" ] || break; sleep 0.02; done
 [ -e "$tmp/ready" ]
-reject 'competing real writer cannot acquire held lock' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated unavailable absent
+reject 'competing real writer cannot acquire held lock' bash "$contract" reserve "$report" "$spec" "$plan" "$fixture" "$op" "$request" coordinated /root/reviewer absent
 [ -d "$report.lock" ] && [ ! -e "$report" ]
 : > "$tmp/release"
 wait "$writer"
@@ -218,7 +252,7 @@ fi
 WRAPPER
 chmod +x "$tmp/bin/shasum"
 reject 'mid-publication artifact change fails closed' env PATH="$tmp/bin:$PATH" MUTATION_ONCE="$tmp/mutated" MUTATION_CANDIDATE="$dir/reviews/.candidate" MUTATION_SPEC="$spec" \
-  bash "$contract" stamp-operation "$dir/reviews/.candidate" "$report" "$spec" "$plan" approved "$fixture" "$inputs" "$op" "$(sha "$report")"
+  bash "$contract" stamp-operation "$dir/reviews/.candidate" "$report" "$spec" "$plan" approved "$fixture" "$inputs" "$op" "$(sha "$report")" "$locator"
 assert_files_equal "$report" "$tmp/snapshot" 'mid-publication artifact change preserves report'
 mv "$tmp/original-spec" "$spec"
 summary_and_exit 'design operation checks'
