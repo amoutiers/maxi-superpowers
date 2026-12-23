@@ -283,10 +283,10 @@ require(all(.required | to_entries[]; . as $required |
   all($required.value[]; . as $pattern | $input.files[$required.key] | test($pattern; "i"))); "fixture output mismatch") |
 require(if .name == "lean-plan-only" or .name == "settled-sdd-design" then
   (.files["docs/maxi/specs/0001-line-counter/plan.md"] // "") as $plan |
+  ($plan | split("## Review Focus\n")[1] // "" | split("\n## ")[0] | split("\n### Task ")[0]) as $focus |
+  ([$focus | scan("(?m)^- .+")] | length) as $focus_count |
   ([$plan | scan("(?m)^## Global Constraints$")] | length) == 1 and
   ([$plan | scan("(?m)^## Review Focus$")] | length) == 1 and
-  ($plan | split("## Review Focus\n")[1] | split("\n## ")[0] | split("\n### Task ")[0]) as $focus |
-  ([$focus | scan("(?m)^- .+")] | length) as $focus_count |
   $focus_count >= 1 and $focus_count <= 5 and
   (if $focus | test("(?i)No review focus.*after scan") then $focus_count == 1
    else all([$focus | scan("(?m)^- .+")][]; test("(?i)Task [1-9]") and test("(?i)test")) end) and
